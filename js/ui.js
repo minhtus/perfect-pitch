@@ -80,33 +80,31 @@
     return form;
   }
 
-  // Note-name buttons laid out like a piano: white keys C D E F G A B on the bottom row,
-  // and (when accidentals are on) the black keys C♯/D♭ … A♯/B♭ above, between them.
+  // Note-name buttons: one row in piano (chromatic) order, C · C♯/D♭ · D · …, black-key names
+  // on dark chips. Without accidentals it's just C D E F G A B.
   // onPick(pitchClass). opts.suffix (e.g. 'm', '7') is appended to every name, for chord buttons;
   // opts.long forces the wide layout (so stacked rows can share one size).
   // Keyboard: letter = white key, Shift + letter = the sharp above it.
   const WHITE = [['C', 0], ['D', 2], ['E', 4], ['F', 5], ['G', 7], ['A', 9], ['B', 11]];
-  const BLACK = [[1, 'C♯', 'D♭', 2], [3, 'D♯', 'E♭', 4], [6, 'F♯', 'G♭', 8], [8, 'G♯', 'A♭', 10], [10, 'A♯', 'B♭', 12]];
+  const BLACK = [[1, 'C♯', 'D♭'], [3, 'D♯', 'E♭'], [6, 'F♯', 'G♭'], [8, 'G♯', 'A♭'], [10, 'A♯', 'B♭']];
   const SHARP_OF = { c: 1, d: 3, f: 6, g: 8, a: 10 };
 
   function noteButtons(opts) {
     const buttons = {};
     const sfx = opts.suffix || '';
     const grid = h('div', { class: 'note-buttons' + (opts.accidentals ? ' with-black' : '') + ((opts.long !== undefined ? opts.long : sfx.length >= 2) ? ' long' : '') });
-    // Build in piano order (C, C♯/D♭, D, …) so reading and Tab order are chromatic;
-    // the grid columns place black keys above the gap between their white neighbours.
     for (let pc = 0; pc < 12; pc++) {
       const w = WHITE.filter(function (x) { return x[1] === pc; })[0];
       const k = BLACK.filter(function (x) { return x[0] === pc; })[0];
       let b;
       if (w) {
         b = h('button', {
-          type: 'button', class: 'answer-btn note-btn white', style: 'grid-column: ' + (WHITE.indexOf(w) * 2 + 1) + ' / span 2',
+          type: 'button', class: 'answer-btn note-btn white',
           'aria-label': w[0] + sfx, onclick: function () { opts.onPick(pc); },
         }, [w[0] + sfx]);
       } else if (opts.accidentals) {
         b = h('button', {
-          type: 'button', class: 'answer-btn note-btn black', style: 'grid-column: ' + k[3] + ' / span 2',
+          type: 'button', class: 'answer-btn note-btn black',
           'aria-label': k[1] + sfx + ' or ' + k[2] + sfx, onclick: function () { opts.onPick(pc); },
         }, [h('span', { text: k[1] + sfx }), h('span', { text: k[2] + sfx })]);
       } else {

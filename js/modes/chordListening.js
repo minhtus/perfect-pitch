@@ -37,7 +37,8 @@
     let settings, items, current, target, lastKey, playedAt, locked, stats, picker, piano;
     const board = root.UI.scoreboard(); // survives settings changes, so the session score is kept
     const setup = SETUP[WHAT];
-    let staffEl, feedbackEl, answersEl, playBtn, compareEl, hintEl, checkWrap, qualityRow, grid;
+    let staffEl, feedbackEl, answersEl, playBtn, hintEl, checkWrap, qualityRow, grid;
+    let hearCorrectBtn, hearYoursBtn, nextBtn, yoursForCompare;
     let selectedKeys = new Set(), settleTimer, timer, started = false, container_;
 
     const mode = function () { return isNotes(settings) ? 'notes' : settings.answerBy === 'exact' ? 'exact' : 'type'; };
@@ -80,6 +81,18 @@
       } : { duration: 1.8 });
     }
 
+    function hideCompare() {
+      yoursForCompare = null;
+      [hearCorrectBtn, hearYoursBtn, nextBtn].forEach(function (b) { b.classList.add('ghost'); });
+    }
+    function showCompare(yours, yourLabel) {
+      yoursForCompare = yours || null;
+      hearCorrectBtn.classList.remove('ghost');
+      nextBtn.classList.remove('ghost');
+      hearYoursBtn.title = yourLabel ? 'Hear ' + yourLabel : ''; // label stays "Hear yours" so the row never re-wraps
+      hearYoursBtn.classList.toggle('ghost', !yours);
+    }
+
     function goNext() { // Next button / Enter: only when nothing is sounding
       if (!isBusy()) next(true);
     }
@@ -102,7 +115,11 @@
       stats = root.UI.statsPanel(ctx.store, MODE_ID);
       staffEl = h('div', { class: 'staff-wrap listen-staff' });
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });
-      compareEl = h('div', { class: 'compare' });
+      // One action row: Play again · Reference C · Hear correct · Hear yours · Next.
+      // The last three only show after a miss, but always keep their place (no layout shift).
+      hearCorrectBtn = h('button', { type: 'button', class: 'secondary-btn ghost', onclick: function () { play(target); } }, ['Hear correct']);
+      hearYoursBtn = h('button', { type: 'button', class: 'secondary-btn ghost', onclick: function () { if (yoursForCompare) play(yoursForCompare); } }, ['Hear yours']);
+      nextBtn = h('button', { type: 'button', class: 'primary-btn ghost', onclick: goNext }, ['Next →']);
       answersEl = h('div', { class: 'answers' });
       hintEl = h('p', { class: 'hint' });
       playBtn = h('button', { type: 'button', class: 'play-btn', onclick: onPlay }, ['▶ Start']);
@@ -121,9 +138,9 @@
           mount(container_); // fields shown depend on the settings
         }),
         h('div', { class: 'card' }, [
-          board.el,
-          h('div', { class: 'center' }, [playBtn, mode() !== 'type' ? refBtn : null]),
-          staffEl, feedbackEl, compareEl, answersEl,
+          board.el, staffEl, feedbackEl,
+          h('div', { class: 'actions' }, [playBtn, mode() !== 'type' ? refBtn : null, hearCorrectBtn, hearYoursBtn, nextBtn]),
+          answersEl,
         ]),
         hintEl,
         usesPiano ? pianoEl : null,
@@ -171,7 +188,7 @@
     function showIdle() {
       locked = true;
       staffEl.replaceChildren();
-      compareEl.replaceChildren();
+      hideCompare();
       feedbackEl.textContent = 'Press Start, listen, then answer.';
       feedbackEl.className = 'feedback';
       board.draw(ctx.store.summary(MODE_ID).bestStreak);
@@ -197,7 +214,7 @@
         target = C.randomListeningChord(current, null, octaves());
       }
       staffEl.replaceChildren(h('div', { class: 'mystery', text: '?' }));
-      compareEl.replaceChildren();
+      hideCompare();
       feedbackEl.textContent = mode() === 'notes' ? 'Which note is it?' : mode() === 'exact' ? 'Which chord is it?' : 'Which chord type is it?';
       feedbackEl.className = 'feedback';
       playBtn.textContent = '↻ Play again';
@@ -309,13 +326,7 @@
       } else {
         feedbackEl.textContent = '✗ It was ' + describe(target);
         feedbackEl.className = 'feedback bad';
-        compareEl.replaceChildren(
-          h('button', { type: 'button', class: 'secondary-btn', onclick: function () { play(target); } }, ['Hear correct']),
-          yours
-            ? h('button', { type: 'button', class: 'secondary-btn', onclick: function () { play(yours); } }, ['Hear ' + yourLabel])
-            : null,
-          h('button', { type: 'button', class: 'primary-btn', onclick: goNext }, ['Next →'])
-        );
+        showCompare(yours, yourLabel);
         refreshBusy();
       }
       stats.draw();
