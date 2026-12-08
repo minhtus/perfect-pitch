@@ -120,7 +120,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
-  max-width: 260px;
+  width: 220px; /* fixed, so the settings bar doesn't re-wrap as the selection changes */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -215,14 +215,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Read chords "Chord name": one piano-shaped row of root buttons per chord type */
 .chord-grid { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-.chord-row { display: grid; grid-template-columns: 96px 1fr; align-items: end; gap: 8px; }
-.chord-row-label { font-weight: 600; font-size: 14px; text-align: right; padding-bottom: 12px; color: var(--muted); }
-.chord-row.pending .chord-row-label { color: var(--accent); }
-.chord-row .note-buttons { margin: 0; }
-@media (max-width: 520px) {
-  .chord-row { grid-template-columns: 1fr; }
-  .chord-row-label { text-align: left; padding: 0; }
-}
+.chord-row { border-radius: 10px; padding: 2px 0; }
+.chord-row.pending { background: var(--accent-soft); } /* row picked with its number key */
+.note-buttons.long .note-btn.white { font-size: 14px; }
+.note-buttons.long { max-width: 540px; }
+.note-buttons.long .note-btn.black { font-size: 11px; }
 .quality-btn { display: inline-flex; align-items: center; gap: 8px; }
 .quality-btn.good { background: var(--good-soft); border-color: var(--good); color: var(--good); }
 .quality-btn.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }

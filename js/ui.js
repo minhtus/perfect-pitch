@@ -82,14 +82,16 @@
 
   // Note-name buttons laid out like a piano: white keys C D E F G A B on the bottom row,
   // and (when accidentals are on) the black keys C♯/D♭ … A♯/B♭ above, between them.
-  // onPick(pitchClass). Keyboard: letter = white key, Shift + letter = the sharp above it.
+  // onPick(pitchClass). opts.suffix (e.g. 'm', '7') is appended to every name, for chord buttons.
+  // Keyboard: letter = white key, Shift + letter = the sharp above it.
   const WHITE = [['C', 0], ['D', 2], ['E', 4], ['F', 5], ['G', 7], ['A', 9], ['B', 11]];
   const BLACK = [[1, 'C♯', 'D♭', 2], [3, 'D♯', 'E♭', 4], [6, 'F♯', 'G♭', 8], [8, 'G♯', 'A♭', 10], [10, 'A♯', 'B♭', 12]];
   const SHARP_OF = { c: 1, d: 3, f: 6, g: 8, a: 10 };
 
   function noteButtons(opts) {
     const buttons = {};
-    const grid = h('div', { class: 'note-buttons' + (opts.accidentals ? ' with-black' : '') });
+    const sfx = opts.suffix || '';
+    const grid = h('div', { class: 'note-buttons' + (opts.accidentals ? ' with-black' : '') + (sfx.length >= 2 ? ' long' : '') });
     // Build in piano order (C, C♯/D♭, D, …) so reading and Tab order are chromatic;
     // the grid columns place black keys above the gap between their white neighbours.
     for (let pc = 0; pc < 12; pc++) {
@@ -99,13 +101,13 @@
       if (w) {
         b = h('button', {
           type: 'button', class: 'answer-btn note-btn white', style: 'grid-column: ' + (WHITE.indexOf(w) * 2 + 1) + ' / span 2',
-          'aria-label': w[0], onclick: function () { opts.onPick(pc); },
-        }, [w[0]]);
+          'aria-label': w[0] + sfx, onclick: function () { opts.onPick(pc); },
+        }, [w[0] + sfx]);
       } else if (opts.accidentals) {
         b = h('button', {
           type: 'button', class: 'answer-btn note-btn black', style: 'grid-column: ' + k[3] + ' / span 2',
-          'aria-label': k[1] + ' or ' + k[2], onclick: function () { opts.onPick(pc); },
-        }, [h('span', { text: k[1] }), h('span', { text: k[2] })]);
+          'aria-label': k[1] + sfx + ' or ' + k[2] + sfx, onclick: function () { opts.onPick(pc); },
+        }, [h('span', { text: k[1] + sfx }), h('span', { text: k[2] + sfx })]);
       } else {
         continue;
       }

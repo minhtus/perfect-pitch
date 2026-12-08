@@ -57,7 +57,7 @@
           class: 'hint',
           text: byKey()
             ? 'Press exactly the notes shown, in the right octave: click the keys below and press Check (or Enter), or play them on your piano.'
-            : 'Click the root in the row for the chord type. Keyboard: the number of the row, then the letter (Shift + letter = ♯). The chord played on the keys below or your piano, any octave, also counts.',
+            : 'Click the chord name. Keyboard: the row number (1 = top row), then the letter (Shift + letter = ♯). The chord played on the keys below or your piano, any octave, also counts.',
         }),
         pianoEl,
         h('div', { class: 'center' }, [checkBtn]),
@@ -69,11 +69,12 @@
       if (!byKey()) {
         const grid = h('div', { class: 'chord-grid' });
         settings.qualities.forEach(function (q, i) {
-          const buttons = root.UI.noteButtons({ accidentals: settings.accidentals, onPick: function (pc) { answerName(pc, q); } });
-          const row = h('div', { class: 'chord-row' }, [
-            h('div', { class: 'chord-row-label' }, [settings.qualities.length > 1 ? (i + 1) + '  ' : '', M.QUALITIES[q].label]),
-            buttons.el,
-          ]);
+          // Each button is a full chord name: C, Cm, C°, Cmaj7, … (row i+1 for the keyboard).
+          const buttons = root.UI.noteButtons({
+            accidentals: settings.accidentals, suffix: M.QUALITIES[q].suffix,
+            onPick: function (pc) { answerName(pc, q); },
+          });
+          const row = h('div', { class: 'chord-row', title: M.QUALITIES[q].label + ' (key ' + (i + 1) + ')' }, [buttons.el]);
           rows.push({ q: q, buttons: buttons, el: row });
           grid.appendChild(row);
         });
