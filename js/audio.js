@@ -55,17 +55,20 @@
     unlock: ensure,
     playNotes: function (midis, opts) {
       const o = opts || {};
-      if (!ensure()) return;
+      if (!ensure()) return 0;
       const start = ctx.currentTime + 0.02;
       const gap = o.arpeggio ? (o.gap || 0.32) : 0;
       const dur = o.duration || 1.6;
       midis.forEach(function (m, i) { tone(m, start + i * gap, dur, o.velocity); });
+      let lastStart = (midis.length - 1) * gap;
       if (o.arpeggio && o.thenBlock) {
         const blockAt = start + midis.length * gap + 0.15;
         midis.forEach(function (m) { tone(m, blockAt, dur, o.velocity); });
+        lastStart = midis.length * gap + 0.15;
       }
+      return 0.02 + lastStart + dur; // seconds until the last note has died away
     },
-    playNote: function (m, opts) { Audio.playNotes([m], opts); },
+    playNote: function (m, opts) { return Audio.playNotes([m], opts); },
   };
 
   root.PPAudio = Audio;

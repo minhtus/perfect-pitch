@@ -254,6 +254,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* The "Hear correct / Hear yours / Next" row keeps its space even when empty, and stays one line. */
 .compare { display: flex; gap: 6px; justify-content: center; min-height: 40px; margin-bottom: 10px; }
 .compare button { min-height: 40px; padding: 6px 10px; font-size: 14px; white-space: nowrap; }
+button:disabled { opacity: 0.45; cursor: progress; }
 .link-btn { border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 0; font-size: 13px; }
 
 /* ---------- Piano ---------- */

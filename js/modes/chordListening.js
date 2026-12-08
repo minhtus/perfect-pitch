@@ -45,12 +45,32 @@
     const octaves = function () { return C.HEAR_OCTAVES[settings.range] || [4]; };
     const targetMidis = function () { return target.notes ? target.notes.map(M.midi) : [M.midi(target)]; };
 
+    // ----- playback lock: one sound at a time -----
+    // While a question or comparison is sounding, Play again / Next / Hear … are disabled and
+    // auto-advance waits, so a long broken chord never collides with the next one.
+    let busyUntil = 0, busyTimer, deferTimer;
+    function isBusy() { return performance.now() < busyUntil; }
+    function refreshBusy() {
+      const b = isBusy();
+      [playBtn].concat(Array.prototype.slice.call(compareEl.querySelectorAll('button'))).forEach(function (x) { x.disabled = b; });
+    }
+    function afterPlayback(fn) { return setTimeout(fn, Math.max(0, busyUntil - performance.now())); }
+
     function play(t) {
+      if (isBusy()) return;
       const ms = t.notes ? t.notes.map(M.midi) : [M.midi(t)];
-      ctx.audio.playNotes(ms, ms.length > 1 ? {
+      const sec = ctx.audio.playNotes(ms, ms.length > 1 ? {
         arpeggio: settings.playback !== 'block',
         thenBlock: settings.playback === 'both',
-      } : { duration: 1.8 });
+      } : { duration: 1.8 }) || 0;
+      busyUntil = performance.now() + sec * 1000;
+      refreshBusy();
+      clearTimeout(busyTimer);
+      busyTimer = setTimeout(refreshBusy, sec * 1000 + 30);
+    }
+
+    function goNext() { // Next button / Enter: only when nothing is sounding
+      if (!isBusy()) next(true);
     }
     function describe(t) {
       if (!t.notes) return C.hearNoteItems({ accidentals: true })[M.pitchClass(M.midi(t))].label + ' (' + M.name(t, true) + ')';
@@ -147,7 +167,7 @@
       // Always "play again" (its label never changes, so the layout doesn't shift);
       // moving on is the Next button / Enter.
       if (!started) { started = true; next(true); return; }
-      if (target) play(target);
+      if (target) play(target); // ignored while still sounding
     }
 
     function next(autoplay) {
@@ -172,7 +192,10 @@
       if (picker) { picker.reset(); picker.select(null); }
       if (piano) piano.clear();
       board.draw(ctx.store.summary(MODE_ID).bestStreak);
-      if (autoplay) play(target);
+      if (autoplay) { // wait for anything still sounding, then play the new question
+        clearTimeout(deferTimer);
+        if (isBusy()) deferTimer = afterPlayback(function () { play(target); }); else play(target);
+      }
       playedAt = performance.now();
     }
 
@@ -204,7 +227,7 @@
     function answerNoteName(pc) {
       if (locked || exactKey()) return;
       const yours = C.noteForPc(pc, target.octave);
-      ctx.audio.playNote(M.midi(yours), { duration: 1 });
+      if (!isBusy()) ctx.audio.playNote(M.midi(yours), { duration: 1 }); // never on top of the question
       finish(pc === M.pitchClass(M.midi(target)), yours, root.UI.pcLabel(pc));
     }
 
@@ -274,7 +297,7 @@
       if (ok) {
         feedbackEl.textContent = '✓ ' + describe(target);
         feedbackEl.className = 'feedback good';
-        timer = setTimeout(function () { next(true); }, 1300);
+        timer = setTimeout(function () { timer = afterPlayback(function () { next(true); }); }, 1300);
       } else {
         feedbackEl.textContent = '✗ It was ' + describe(target);
         feedbackEl.className = 'feedback bad';
@@ -283,20 +306,21 @@
           yours
             ? h('button', { type: 'button', class: 'secondary-btn', onclick: function () { play(yours); } }, ['Hear ' + yourLabel])
             : null,
-          h('button', { type: 'button', class: 'primary-btn', onclick: function () { next(true); } }, ['Next →'])
+          h('button', { type: 'button', class: 'primary-btn', onclick: goNext }, ['Next →'])
         );
+        refreshBusy();
       }
       stats.draw();
     }
 
     return {
       mount: mount,
-      unmount: function () { clearTimeout(timer); clearTimeout(settleTimer); },
+      unmount: function () { clearTimeout(timer); clearTimeout(settleTimer); clearTimeout(busyTimer); clearTimeout(deferTimer); },
       onMidiOn: onMidiOn,
       onKey: function (e) {
         if (e.key === ' ') { onPlay(); return true; }
         if (e.key === 'Enter') {
-          if (started && locked) { next(true); return true; }
+          if (started && locked) { goNext(); return true; }
           if (mode() === 'exact') { checkSelected(); return true; }
           return false;
         }
