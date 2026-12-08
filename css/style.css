@@ -1,0 +1,240 @@
+@font-face {
+  font-family: 'Noto Music';
+  src: url('../fonts/NotoMusic-music.woff2') format('woff2');
+  font-display: block;
+}
+
+:root {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --text: #1d1d1f;
+  --muted: #6b6b70;
+  --line: #d9d6ce;
+  --ink: #1d1d1f;
+  --accent: #3157d5;
+  --accent-soft: #e5ebfb;
+  --good: #1f8a4c;
+  --good-soft: #e1f3e8;
+  --bad: #c8372d;
+  --bad-soft: #fbe5e3;
+  --white-key: #ffffff;
+  --black-key: #222226;
+  --radius: 12px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416;
+    --surface: #1e1e22;
+    --text: #ededf0;
+    --muted: #9a9aa3;
+    --line: #3a3a41;
+    --ink: #ededf0;
+    --accent: #7d9bff;
+    --accent-soft: #263055;
+    --good: #4cc27e;
+    --good-soft: #1b3326;
+    --bad: #ff7468;
+    --bad-soft: #3d2120;
+    --white-key: #e9e9ec;
+    --black-key: #0b0b0d;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+
+/* ---------- Header ---------- */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.brand { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+.tabs { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.tabs button {
+  border: 0;
+  background: transparent;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button.on { background: var(--accent-soft); color: var(--accent); }
+.midi-status { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.midi-status.connected { color: var(--good); font-weight: 600; }
+
+/* ---------- Layout ---------- */
+.main { max-width: 760px; margin: 0 auto; padding: 16px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.center { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.hint { color: var(--muted); font-size: 13px; text-align: center; margin: 10px 0; }
+.muted { color: var(--muted); }
+
+/* ---------- Settings ---------- */
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.field { display: flex; align-items: center; gap: 6px; }
+.field select {
+  font: inherit;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+.field.multi { border: 0; padding: 0; margin: 0; min-width: 0; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.field.check { min-width: 0; }
+.field.multi legend { float: left; margin-right: 6px; padding: 0; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.chip input { margin: 0; accent-color: var(--accent); }
+
+/* ---------- Scoreboard / feedback ---------- */
+.scoreboard { display: flex; gap: 16px; font-size: 14px; justify-content: center; color: var(--text); }
+.feedback { min-height: 1.6em; text-align: center; font-weight: 600; margin: 4px 0 10px; }
+.feedback.good { color: var(--good); }
+.feedback.bad { color: var(--bad); }
+
+/* ---------- Staff ---------- */
+.staff-wrap { display: flex; justify-content: center; min-height: 176px; }
+.staff { width: 100%; max-width: 380px; height: auto; color: var(--ink); }
+.staff-line, .ledger { stroke: var(--ink); stroke-width: 1.3; }
+.ledger { stroke-width: 1.6; }
+.clef { font-family: 'Noto Music', serif; font-size: 56px; fill: var(--ink); }
+.accidental { font-family: 'Noto Music', serif; font-size: 34px; fill: var(--ink); text-anchor: middle; }
+.note-head { fill: var(--ink); }
+.note-hole { fill: var(--surface); }
+.note.good .note-head, .accidental.good { fill: var(--good); }
+.note.bad .note-head, .accidental.bad { fill: var(--bad); }
+.mystery {
+  font-size: 64px;
+  font-weight: 700;
+  color: var(--line);
+  align-self: center;
+}
+
+/* ---------- Answer buttons ---------- */
+.answers { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.acc-row, .letter-row, .quality-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.answer-btn, .acc-btn, .secondary-btn, .primary-btn, .play-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 600;
+  min-height: 44px;
+  transition: background 0.12s, border-color 0.12s;
+}
+.answer-btn:hover, .acc-btn:hover, .secondary-btn:hover { border-color: var(--accent); }
+.letter-btn { min-width: 48px; font-size: 18px; }
+.acc-btn { min-width: 48px; font-family: 'Noto Music', system-ui, sans-serif; font-size: 30px; line-height: 1; padding: 2px 10px; }
+.acc-btn.on, .letter-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.quality-btn { display: inline-flex; align-items: center; gap: 8px; }
+.quality-btn.good { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.quality-btn.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.kbd {
+  font-size: 11px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 5px;
+  color: var(--muted);
+}
+.play-btn, .primary-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
+.play-btn { font-size: 18px; padding: 10px 24px; }
+.compare { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+.compare:empty { display: none; }
+.link-btn { border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 0; font-size: 13px; }
+
+/* ---------- Piano ---------- */
+.piano-scroll { overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; }
+.piano { position: relative; height: 150px; user-select: none; touch-action: manipulation; }
+.key { position: absolute; top: 0; border: 1px solid var(--line); padding: 0; }
+.key.white {
+  height: 100%;
+  background: var(--white-key);
+  border-radius: 0 0 6px 6px;
+  border-color: #b9b6ae;
+  z-index: 1;
+}
+.key.black {
+  height: 62%;
+  background: var(--black-key);
+  border-color: var(--black-key);
+  border-radius: 0 0 4px 4px;
+  z-index: 2;
+}
+.key-label {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  right: 0;
+  font-size: 11px;
+  color: #77746c;
+  text-align: center;
+  pointer-events: none;
+}
+.key.pressed { filter: brightness(0.85); }
+.key.selected { background: var(--accent); border-color: var(--accent); }
+.key.good { background: var(--good); border-color: var(--good); }
+.key.bad { background: var(--bad); border-color: var(--bad); }
+.key.good .key-label, .key.selected .key-label, .key.bad .key-label { color: #fff; }
+
+/* ---------- Stats ---------- */
+.stats {
+  margin-top: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+}
+.stats summary { cursor: pointer; font-weight: 600; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 12px 0; }
+.stat { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.stat-value { font-size: 20px; font-weight: 700; }
+.stat-label { font-size: 12px; color: var(--muted); }
+.weakest h4 { margin: 8px 0 4px; font-size: 14px; }
+.weakest ul { list-style: none; padding: 0; margin: 0 0 10px; }
+.weakest li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+
+@media (max-width: 520px) {
+  .top { gap: 8px; }
+  .tabs button { padding: 6px 10px; font-size: 14px; }
+  .letter-btn { min-width: 40px; }
+}

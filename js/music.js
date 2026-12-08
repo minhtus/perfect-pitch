@@ -1,0 +1,114 @@
+// Music theory core: note spelling, MIDI numbers, staff steps, chord building.
+// Works as a classic browser script (window.Music) and as a CommonJS module (tests).
+(function (root) {
+  'use strict';
+
+  const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  const NATURAL = [0, 2, 4, 5, 7, 9, 11];
+  const ACC_SYMBOL = { '-2': '𝄫', '-1': '♭', '0': '', '1': '♯', '2': '𝄪' };
+
+  function note(letter, acc, octave) {
+    return { letter, acc: acc || 0, octave };
+  }
+
+  function letterIndex(letter) {
+    return LETTERS.indexOf(letter);
+  }
+
+  function midi(n) {
+    return 12 * (n.octave + 1) + NATURAL[letterIndex(n.letter)] + n.acc;
+  }
+
+  // Diatonic position: one step per letter. C4 = 28, E4 = 30, F5 = 38.
+  function step(n) {
+    return n.octave * 7 + letterIndex(n.letter);
+  }
+
+  function fromStep(s, acc) {
+    const li = ((s % 7) + 7) % 7;
+    return note(LETTERS[li], acc || 0, Math.floor(s / 7));
+  }
+
+  function name(n, withOctave) {
+    return n.letter + ACC_SYMBOL[n.acc] + (withOctave ? n.octave : '');
+  }
+
+  function key(n) {
+    return n.letter + n.acc + '/' + n.octave;
+  }
+
+  function pitchClass(m) {
+    return ((m % 12) + 12) % 12;
+  }
+
+  // Each interval: [letter steps above root, semitones above root].
+  const QUALITIES = {
+    maj: { label: 'Major', suffix: '', intervals: [[0, 0], [2, 4], [4, 7]] },
+    min: { label: 'Minor', suffix: 'm', intervals: [[0, 0], [2, 3], [4, 7]] },
+    dim: { label: 'Diminished', suffix: '°', intervals: [[0, 0], [2, 3], [4, 6]] },
+    aug: { label: 'Augmented', suffix: '+', intervals: [[0, 0], [2, 4], [4, 8]] },
+    maj7: { label: 'Major 7th', suffix: 'maj7', intervals: [[0, 0], [2, 4], [4, 7], [6, 11]] },
+    dom7: { label: 'Dominant 7th', suffix: '7', intervals: [[0, 0], [2, 4], [4, 7], [6, 10]] },
+    min7: { label: 'Minor 7th', suffix: 'm7', intervals: [[0, 0], [2, 3], [4, 7], [6, 10]] },
+    hdim7: { label: 'Half-dim 7th', suffix: 'ø7', intervals: [[0, 0], [2, 3], [4, 6], [6, 10]] },
+    dim7: { label: 'Diminished 7th', suffix: '°7', intervals: [[0, 0], [2, 3], [4, 6], [6, 9]] },
+  };
+
+  const INVERSION_LABELS = ['Root position', '1st inversion', '2nd inversion', '3rd inversion'];
+
+  function buildChord(rootNote, quality, inversion) {
+    const q = QUALITIES[quality];
+    if (!q) throw new Error('Unknown chord quality: ' + quality);
+    const rootStep = step(rootNote);
+    const rootMidi = midi(rootNote);
+    const notes = q.intervals.map(function (iv) {
+      const n = fromStep(rootStep + iv[0], 0);
+      n.acc = rootMidi + iv[1] - midi(n);
+      return n;
+    });
+    const inv = inversion || 0;
+    for (let i = 0; i < inv; i++) {
+      const bottom = notes.shift();
+      notes.push(note(bottom.letter, bottom.acc, bottom.octave + 1));
+    }
+    return { root: rootNote, quality, inversion: inv, notes };
+  }
+
+  function chordName(chord) {
+    return name(chord.root) + QUALITIES[chord.quality].suffix;
+  }
+
+  function chordKey(chord) {
+    return name(chord.root) + QUALITIES[chord.quality].suffix + '/i' + chord.inversion;
+  }
+
+  function maxAbsAccidental(chord) {
+    return chord.notes.reduce(function (m, n) { return Math.max(m, Math.abs(n.acc)); }, 0);
+  }
+
+  function pitchClassSet(midis) {
+    const set = {};
+    midis.forEach(function (m) { set[pitchClass(m)] = true; });
+    return Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
+  }
+
+  // True when the played keys contain exactly the chord's pitch classes (any voicing/octave).
+  function matchesChord(midis, chord) {
+    const played = pitchClassSet(midis);
+    const target = pitchClassSet(chord.notes.map(midi));
+    return played.length === target.length && played.every(function (v, i) { return v === target[i]; });
+  }
+
+  function midiToFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  const api = {
+    LETTERS, NATURAL, QUALITIES, INVERSION_LABELS, ACC_SYMBOL,
+    note, letterIndex, midi, step, fromStep, name, key, pitchClass,
+    buildChord, chordName, chordKey, maxAbsAccidental, pitchClassSet, matchesChord, midiToFreq,
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Music = api;
+})(typeof window !== 'undefined' ? window : this);

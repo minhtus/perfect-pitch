@@ -1,0 +1,52 @@
+# Perfect Pitch
+
+A free, no-account piano trainer that runs in the browser. Three exercises:
+
+| Tab | What you do | Answer with |
+|-----|-------------|-------------|
+| **Read notes** | A note appears on the staff; name it | Letter buttons, computer keys `C D E F G A B` (`[` = ♭, `]` = ♯), on-screen piano, or your digital piano |
+| **Read chords** | A chord appears on the staff; name root + type | Root letter, then type button (or number key); or click its keys + **Check**; or play it on your piano |
+| **Hear chords** | A chord plays; pick its type | Type buttons / number keys. `Space` replays. After a miss, compare both sounds |
+
+Each exercise has settings (clef, range, ♯/♭, chord types, inversions, block vs broken playback).
+Items you miss or answer slowly come up more often. Progress is saved in your browser
+(nothing leaves your computer); open **Your progress** to see accuracy and weak spots.
+
+**Defaults:** treble clef, notes around middle C, major + minor chords only. Turn on more in the settings.
+
+## Run it
+
+No install, no build. Open `index.html` in **Chrome or Edge** (double-click it).
+
+On Windows: copy or clone this folder, then double-click `index.html`.
+
+## Connecting your digital piano (MIDI)
+
+1. Most digital pianos have a square **USB "to Host"** port. Connect it to the PC with a
+   USB-A to USB-B cable (the printer-cable kind). Windows normally needs no driver.
+2. Open the app in Chrome or Edge and allow MIDI access if asked.
+3. The header changes from **○ No piano** to **● Piano**. Now just play the answers.
+
+If it stays "No piano": close other apps that use the piano (its companion app, a DAW,
+Synthesia, etc.), because on Windows only one app can hold the MIDI port at a time. Then
+unplug/replug and reload the page.
+
+## Development
+
+```
+node --test test/*.test.js
+```
+
+Plain HTML/CSS/JS, classic `<script>` tags (so it also works from `file://`). Layout:
+
+- `js/music.js`: note/chord spelling, MIDI numbers, staff positions
+- `js/core.js`: exercise item lists, adaptive picking, saved stats/settings
+- `js/staff.js`: SVG staff rendering
+- `js/audio.js`: Web Audio piano-like synth
+- `js/input.js`: on-screen piano + Web MIDI
+- `js/modes/*.js`: the three exercises
+- `fonts/NotoMusic-music.woff2`: music symbols from [Noto Music](https://fonts.google.com/noto/specimen/Noto+Music) (SIL Open Font License 1.1)
+
+## Later
+
+- Chord learning (guided lessons on how each chord is built)

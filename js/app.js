@@ -1,0 +1,58 @@
+// App shell: tabs, routing keyboard + MIDI input to the active exercise.
+(function (root) {
+  'use strict';
+  const store = root.Core.createStore();
+  const ctx = { store: store, audio: root.PPAudio, midi: root.Input.Midi };
+  const ORDER = ['note', 'chord', 'listen'];
+  const main = document.getElementById('main');
+  const tabs = document.getElementById('tabs');
+  const midiStatus = document.getElementById('midi-status');
+  let active = null;
+
+  function show(id) {
+    if (!root.Modes[id]) id = 'note';
+    if (active && active.unmount) active.unmount();
+    Array.prototype.forEach.call(tabs.querySelectorAll('button'), function (b) {
+      const on = b.dataset.mode === id;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    active = root.Modes[id].create(ctx);
+    active.mount(main);
+    try { root.localStorage.setItem('perfectPitch.tab', id); } catch (e) { /* ignore */ }
+    if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  }
+
+  ORDER.forEach(function (id) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.role = 'tab';
+    b.dataset.mode = id;
+    b.textContent = root.Modes[id].title;
+    b.addEventListener('click', function () { show(id); });
+    tabs.appendChild(b);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    const t = e.target;
+    if (t && t.closest && t.closest('select, input, textarea')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (active && active.onKey && active.onKey(e)) e.preventDefault();
+  });
+
+  // Any first interaction unlocks audio (browsers block sound until a gesture).
+  ['pointerdown', 'keydown'].forEach(function (t) {
+    document.addEventListener(t, function () { ctx.audio.unlock(); }, { once: true, capture: true });
+  });
+
+  ctx.midi.on('on', function (m) { if (active && active.onMidiOn) active.onMidiOn(m); });
+  ctx.midi.init(function (state, text) {
+    midiStatus.textContent = state === 'connected' ? '● Piano' : '○ No piano';
+    midiStatus.title = text;
+    midiStatus.className = 'midi-status ' + state;
+  });
+
+  let initial = location.hash.slice(1);
+  if (!initial) { try { initial = root.localStorage.getItem('perfectPitch.tab'); } catch (e) { /* ignore */ } }
+  show(initial || 'note');
+})(window);
