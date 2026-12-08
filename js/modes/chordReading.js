@@ -48,7 +48,7 @@
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });
       const answers = h('div', { class: 'answers' });
       const pianoEl = h('div', { class: 'piano-scroll' + (byKey() ? ' piano-main' : '') });
-      const checkBtn = h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check keys']);
+      const checkBtn = h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check chord']);
 
       container.replaceChildren(
         root.UI.settingsForm(FIELDS, settings, function (s) { ctx.store.setSettings('chord', s); mount(container); }),
@@ -56,7 +56,7 @@
         h('p', {
           class: 'hint',
           text: byKey()
-            ? 'Press exactly the notes shown, in the right octave: click the keys below and press Check (or Enter), or play them on your piano.'
+            ? 'Press exactly the notes shown, in the right octave: click the keys below and press Check chord (or Enter), or play them on your piano.'
             : 'Click the chord name. Keyboard: the row number (1 = top row), then the letter (Shift + letter = ♯). The chord played on the keys below or your piano, any octave, also counts.',
         }),
         pianoEl,
@@ -68,10 +68,12 @@
       rows = [];
       if (!byKey()) {
         const grid = h('div', { class: 'chord-grid' });
+        // One size for every row, set by the longest chord names, so the columns line up.
+        const long = settings.qualities.some(function (q) { return M.QUALITIES[q].suffix.length >= 2; });
         settings.qualities.forEach(function (q, i) {
           // Each button is a full chord name: C, Cm, C°, Cmaj7, … (row i+1 for the keyboard).
           const buttons = root.UI.noteButtons({
-            accidentals: settings.accidentals, suffix: M.QUALITIES[q].suffix,
+            accidentals: settings.accidentals, suffix: M.QUALITIES[q].suffix, long: long,
             onPick: function (pc) { answerName(pc, q); },
           });
           const row = h('div', { class: 'chord-row', title: M.QUALITIES[q].label + ' (key ' + (i + 1) + ')' }, [buttons.el]);

@@ -77,7 +77,7 @@
         onclick: function () { ctx.audio.playNote(60, { duration: 1.2 }); },
       }, ['Play C (reference)']);
       const pianoEl = h('div', { class: 'piano-scroll' });
-      checkWrap = h('div', { class: 'center' }, [h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check keys'])]);
+      checkWrap = h('div', { class: 'center' }, [h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check chord'])]);
       const usesPiano = mode() !== 'type';
 
       container.replaceChildren(
@@ -116,7 +116,7 @@
       } else if (m === 'exact') {
         picker = root.UI.noteButtons({ accidentals: true, onPick: pickRoot }); // heard roots can be any of the 12 keys
         answersEl.replaceChildren(picker.el, qualityRow);
-        hintEl.textContent = 'Pick the root, then the type. Or find the chord on the keys below and press Check, or play it on your piano. Space = play again.';
+        hintEl.textContent = 'Pick the root, then the type. Or find the chord on the keys below and press Check chord, or play it on your piano. Space = play again.';
       } else {
         picker = root.UI.noteButtons({ accidentals: settings.accidentals, onPick: answerNoteName });
         answersEl.replaceChildren(exactKey() ? '' : picker.el);

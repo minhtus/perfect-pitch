@@ -120,7 +120,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
-  width: 220px; /* fixed, so the settings bar doesn't re-wrap as the selection changes */
+  width: 170px; /* fixed, so the settings bar doesn't re-wrap as the selection changes */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -82,7 +82,8 @@
 
   // Note-name buttons laid out like a piano: white keys C D E F G A B on the bottom row,
   // and (when accidentals are on) the black keys C♯/D♭ … A♯/B♭ above, between them.
-  // onPick(pitchClass). opts.suffix (e.g. 'm', '7') is appended to every name, for chord buttons.
+  // onPick(pitchClass). opts.suffix (e.g. 'm', '7') is appended to every name, for chord buttons;
+  // opts.long forces the wide layout (so stacked rows can share one size).
   // Keyboard: letter = white key, Shift + letter = the sharp above it.
   const WHITE = [['C', 0], ['D', 2], ['E', 4], ['F', 5], ['G', 7], ['A', 9], ['B', 11]];
   const BLACK = [[1, 'C♯', 'D♭', 2], [3, 'D♯', 'E♭', 4], [6, 'F♯', 'G♭', 8], [8, 'G♯', 'A♭', 10], [10, 'A♯', 'B♭', 12]];
@@ -91,7 +92,7 @@
   function noteButtons(opts) {
     const buttons = {};
     const sfx = opts.suffix || '';
-    const grid = h('div', { class: 'note-buttons' + (opts.accidentals ? ' with-black' : '') + (sfx.length >= 2 ? ' long' : '') });
+    const grid = h('div', { class: 'note-buttons' + (opts.accidentals ? ' with-black' : '') + ((opts.long !== undefined ? opts.long : sfx.length >= 2) ? ' long' : '') });
     // Build in piano order (C, C♯/D♭, D, …) so reading and Tab order are chromatic;
     // the grid columns place black keys above the gap between their white neighbours.
     for (let pc = 0; pc < 12; pc++) {
