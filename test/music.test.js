@@ -105,3 +105,48 @@ test('store records stats and settings', () => {
   store.setSettings('note', { clef: 'bass' });
   assert.deepEqual(store.getSettings('note', { clef: 'treble', range: 'staff' }), { clef: 'bass', range: 'staff' });
 });
+
+test('wide note range reaches 4 ledger lines', () => {
+  const t = C.noteItems({ clef: 'treble', range: 'wide', accidentals: false }).map((i) => M.name(i.note, true));
+  assert.equal(t[0], 'F3');
+  assert.equal(t[t.length - 1], 'G6');
+  const b = C.noteItems({ clef: 'bass', range: 'wide', accidentals: false }).map((i) => M.name(i.note, true));
+  assert.equal(b[0], 'F1');
+  assert.equal(b[b.length - 1], 'C5');
+});
+
+test('wider chord range adds octave placements within the wide window', () => {
+  const base = { clef: 'treble', qualities: ['maj', 'min'], inversions: false, accidentalRoots: false };
+  const normal = C.chordReadingItems(base);
+  const wide = C.chordReadingItems({ ...base, wide: true });
+  assert.ok(wide.length > normal.length);
+  assert.equal(new Set(wide.map((i) => i.key)).size, wide.length);
+  for (const i of wide) {
+    const steps = i.chord.notes.map(M.step);
+    assert.ok(steps[0] >= 24 && steps[steps.length - 1] <= 46, i.key);
+  }
+});
+
+test('chord choices: 4 unique names, correct one included, close distractors first', () => {
+  const items = C.chordReadingItems({ clef: 'treble', qualities: ['maj', 'min'], inversions: false, accidentalRoots: false });
+  for (const item of items) {
+    const ch = C.chordChoices(item, items, 4);
+    assert.equal(ch.length, 4);
+    assert.equal(new Set(ch).size, 4);
+    assert.ok(ch.includes(M.chordName(item.chord)));
+    // with major+minor enabled, the same root with the other type is always offered
+    const other = M.chordName(item.chord).endsWith('m') ? M.name(item.chord.root) : M.name(item.chord.root) + 'm';
+    assert.ok(ch.includes(other), ch.join(','));
+  }
+  const tiny = C.chordReadingItems({ clef: 'treble', qualities: ['maj'], inversions: false, accidentalRoots: false }).slice(0, 2);
+  assert.equal(C.chordChoices(tiny[0], tiny, 4).length, 2);
+});
+
+test('hear-note items: white keys by default, 12 with black keys, labelled', () => {
+  assert.equal(C.hearNoteItems({ blackKeys: false }).length, 7);
+  const all = C.hearNoteItems({ blackKeys: true });
+  assert.equal(all.length, 12);
+  assert.equal(all[1].label, 'C♯/D♭');
+  assert.equal(all[0].label, 'C');
+  all.forEach((it, pc) => assert.equal(M.pitchClass(M.midi(C.noteForPc(it.pc, 4))), pc));
+});

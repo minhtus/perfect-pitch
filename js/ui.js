@@ -23,6 +23,7 @@
   function settingsForm(fields, values, onChange) {
     const form = h('form', { class: 'settings', onsubmit: function (e) { e.preventDefault(); } });
     fields.forEach(function (f) {
+      if (f.when && !f.when(values)) return;
       if (f.type === 'select') {
         const sel = h('select', {
           onchange: function () { values[f.key] = sel.value; onChange(values); },

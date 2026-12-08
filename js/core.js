@@ -10,11 +10,13 @@
       beginner: [28, 32], // C4 – G4
       staff: [29, 39],    // D4 – G5
       ledger: [26, 42],   // A3 – C6
+      wide: [24, 46],     // F3 – G6 (up to 4 ledger lines)
     },
     bass: {
       beginner: [24, 28], // F3 – C4
       staff: [17, 27],    // F2 – B3
       ledger: [14, 30],   // C2 – E4
+      wide: [10, 35],     // F1 – C5 (up to 4 ledger lines)
     },
   };
 
@@ -43,6 +45,12 @@
 
   // Keep chords inside a readable window on the staff.
   const CHORD_WINDOW = { treble: [26, 41], bass: [14, 30] };
+  // "Wider range": extra octave placements allowed if they fit here.
+  const WIDE_WINDOW = { treble: [24, 46], bass: [10, 35] };
+
+  function fits(chord, win) {
+    return M.step(chord.notes[0]) >= win[0] && M.step(chord.notes[chord.notes.length - 1]) <= win[1];
+  }
 
   function placeChord(rootLetter, rootAcc, quality, inversion, clef) {
     const octave = clef === 'treble' ? 4 : (M.letterIndex(rootLetter) >= 3 ? 2 : 3);
@@ -68,14 +76,82 @@
       settings.qualities.forEach(function (q) {
         inversionsFor(q, settings.inversions).forEach(function (inv) {
           roots.forEach(function (r) {
-            const chord = placeChord(r[0], r[1], q, inv, clef);
-            if (M.maxAbsAccidental(chord) > 1) return; // no double sharps/flats
-            items.push({ key: clef + ':' + M.chordKey(chord), clef, chord });
+            const base = placeChord(r[0], r[1], q, inv, clef);
+            if (M.maxAbsAccidental(base) > 1) return; // no double sharps/flats
+            const shifts = settings.wide ? [-1, 0, 1] : [0];
+            shifts.forEach(function (d) {
+              const chord = d === 0 ? base
+                : M.buildChord(M.note(base.root.letter, base.root.acc, base.root.octave + d), q, inv);
+              if (d !== 0 && !fits(chord, WIDE_WINDOW[clef])) return;
+              items.push({ key: clef + ':' + M.chordKey(chord) + '/o' + chord.root.octave, clef, chord });
+            });
           });
         });
       });
     });
     return items;
+  }
+
+  function shuffle(arr, rng) {
+    const r = rng || Math.random;
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  // Multiple-choice chord names: the answer plus close distractors
+  // (same root/other type first, then neighbouring roots/same type, then anything).
+  function chordChoices(item, items, count, rng) {
+    const target = item.chord;
+    const correct = M.chordName(target);
+    const seen = {};
+    seen[correct] = true;
+    const cands = [];
+    items.forEach(function (i) {
+      const name = M.chordName(i.chord);
+      if (seen[name]) return;
+      seen[name] = true;
+      cands.push(i.chord);
+    });
+    const sameRoot = function (c) { return c.root.letter === target.root.letter && c.root.acc === target.root.acc; };
+    const letterDist = function (c) {
+      const d = Math.abs(M.letterIndex(c.root.letter) - M.letterIndex(target.root.letter));
+      return Math.min(d, 7 - d);
+    };
+    const tier1 = shuffle(cands.filter(sameRoot), rng);
+    const tier2 = shuffle(cands.filter(function (c) {
+      return !sameRoot(c) && c.quality === target.quality && letterDist(c) <= 2;
+    }), rng);
+    const tier3 = shuffle(cands.filter(function (c) { return tier1.indexOf(c) < 0 && tier2.indexOf(c) < 0; }), rng);
+    const wanted = Math.min(count, cands.length + 1) - 1;
+    const picks = tier1.slice(0, Math.min(2, tier1.length, wanted));
+    [tier2, tier3, tier1].forEach(function (tier) {
+      tier.forEach(function (c) { if (picks.length < wanted && picks.indexOf(c) < 0) picks.push(c); });
+    });
+    return shuffle([correct].concat(picks.map(M.chordName)), rng);
+  }
+
+  // ---------- Hearing single notes ----------
+  const WHITE_PCS = [0, 2, 4, 5, 7, 9, 11];
+  const PC_SPELLING = [['C', 0], ['C', 1], ['D', 0], ['E', -1], ['E', 0], ['F', 0], ['F', 1], ['G', 0], ['A', -1], ['A', 0], ['B', -1], ['B', 0]];
+  const ALT_SPELLING = { 1: 'D♭', 3: 'D♯', 6: 'G♭', 8: 'G♯', 10: 'A♯' };
+
+  function hearNoteItems(settings) {
+    const pcs = settings.blackKeys ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : WHITE_PCS;
+    return pcs.map(function (pc) {
+      const sp = PC_SPELLING[pc];
+      const name = M.name(M.note(sp[0], sp[1], 4)) + (ALT_SPELLING[pc] ? '/' + ALT_SPELLING[pc] : '');
+      return { key: 'n:' + pc, pc: pc, label: name };
+    });
+  }
+
+  // A spelled note for pitch class pc in the given octave (C4 = octave 4).
+  function noteForPc(pc, octave) {
+    const sp = PC_SPELLING[pc];
+    return M.note(sp[0], sp[1], octave);
   }
 
   // Listening: stats are per quality (+ inversion); the root is random each time.
@@ -209,7 +285,7 @@
   }
 
   const api = {
-    NOTE_RANGES, noteItems, chordReadingItems, listeningItems, randomListeningChord, placeChord,
+    NOTE_RANGES, noteItems, chordReadingItems, chordChoices, listeningItems, hearNoteItems, noteForPc, randomListeningChord, placeChord,
     itemWeight, pickWeighted, createStore, memoryStorage,
   };
 

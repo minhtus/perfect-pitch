@@ -7,7 +7,7 @@
   const FIELDS = [
     { key: 'clef', label: 'Clef', type: 'select', options: [['treble', 'Treble'], ['bass', 'Bass'], ['both', 'Both']] },
     { key: 'range', label: 'Notes', type: 'select', options: [
-      ['beginner', 'Around middle C'], ['staff', 'Whole staff'], ['ledger', 'Staff + ledger lines']] },
+      ['beginner', 'Around middle C'], ['staff', 'Whole staff'], ['ledger', 'Staff + ledger lines'], ['wide', 'Wide (up to 4 ledger lines)']] },
     { key: 'accidentals', label: 'Include ♯ and ♭', type: 'check' },
     { key: 'exactOctave', label: 'Piano: exact key (right octave)', type: 'check' },
   ];

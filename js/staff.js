@@ -4,10 +4,10 @@
   const M = root.Music;
   const NS = 'http://www.w3.org/2000/svg';
 
-  const W = 300, H = 176;
+  const W = 300, H = 196;
   const GAP = 14;          // distance between staff lines
   const HALF = GAP / 2;    // one diatonic step
-  const STAFF_TOP = 60;    // y of the top line (room for ~8 steps of ledger lines above/below)
+  const STAFF_TOP = 70;    // y of the top line (room for 4 ledger lines + a note above/below)
   const LEFT = 8, RIGHT = W - 8;
   const NOTE_X = 186;
   const TOP_STEP = { treble: 38, bass: 26 };       // F5, A3

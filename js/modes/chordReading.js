@@ -4,9 +4,16 @@
   const M = root.Music, C = root.Core, h = root.UI.h;
 
   const QUALITY_OPTIONS = Object.keys(M.QUALITIES).map(function (q) { return [q, M.QUALITIES[q].label]; });
-  const DEFAULTS = { clef: 'treble', qualities: ['maj', 'min'], inversions: false, accidentalRoots: false };
+  const DEFAULTS = {
+    clef: 'treble', qualities: ['maj', 'min'], inversions: false, accidentalRoots: false,
+    answerStyle: 'choices', wide: false,
+  };
+  const CHOICES = 4;
   const FIELDS = [
     { key: 'clef', label: 'Clef', type: 'select', options: [['treble', 'Treble'], ['bass', 'Bass'], ['both', 'Both']] },
+    { key: 'answerStyle', label: 'Answer by', type: 'select', options: [
+      ['choices', 'Picking the chord name'], ['build', 'Root, then type (harder)']] },
+    { key: 'wide', label: 'Wider range', type: 'check' },
     { key: 'qualities', label: 'Chord types', type: 'multi', options: QUALITY_OPTIONS },
     { key: 'inversions', label: 'Include inversions', type: 'check' },
     { key: 'accidentalRoots', label: 'Roots with ♯/♭ (B♭, E♭, A♭, D♭, F♯)', type: 'check' },
@@ -15,7 +22,7 @@
 
   function create(ctx) {
     let settings, items, current, lastKey, shownAt, locked, picker, piano, board, stats;
-    let staffEl, feedbackEl, qualityRow, checkBtn, root_, selectedKeys, settleTimer, timer;
+    let staffEl, feedbackEl, qualityRow, choiceRow, choices, hintEl, checkBtn, root_, selectedKeys, settleTimer, timer;
 
     function midis(chord) { return chord.notes.map(M.midi); }
     function spelled(chord) { return chord.notes.map(function (n) { return M.name(n); }).join(' – '); }
@@ -32,11 +39,12 @@
       const answers = h('div', { class: 'answers' });
       const pianoEl = h('div', { class: 'piano-scroll' });
       checkBtn = h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check keys']);
+      hintEl = h('p', { class: 'hint' });
 
       container.replaceChildren(
         root.UI.settingsForm(FIELDS, settings, function (s) { ctx.store.setSettings('chord', s); rebuild(answers, pianoEl); }),
         h('div', { class: 'card' }, [board.el, staffEl, feedbackEl, answers]),
-        h('p', { class: 'hint', text: 'Pick the root, then the chord type (computer keys: the letter, then the number on the type button). Or click the keys below and press Check, or play it on your piano.' }),
+        hintEl,
         pianoEl,
         h('div', { class: 'center' }, [checkBtn]),
         stats.el
@@ -62,7 +70,14 @@
           onclick: function () { answerName(q); },
         }, [h('span', { class: 'kbd', text: String(i + 1) }), M.QUALITIES[q].label]);
       }));
-      answers.replaceChildren(picker.el, qualityRow);
+      choiceRow = h('div', { class: 'quality-row choice-row' });
+      if (settings.answerStyle === 'build') {
+        answers.replaceChildren(picker.el, qualityRow);
+        hintEl.textContent = 'Pick the root, then the chord type (computer keys: the letter, then the number on the type button). Or click the keys below and press Check, or play it on your piano.';
+      } else {
+        answers.replaceChildren(choiceRow);
+        hintEl.textContent = 'Pick the chord name (or press its number). Or click the keys below and press Check, or play it on your piano.';
+      }
       const all = [];
       items.forEach(function (i) { all.push.apply(all, midis(i.chord)); });
       const range = root.UI.pianoRange(all);
@@ -83,6 +98,16 @@
       piano.clear();
       picker.reset();
       picker.select(null);
+      if (settings.answerStyle !== 'build') {
+        const sameClef = items.filter(function (i) { return i.clef === current.clef; });
+        choices = C.chordChoices(current, sameClef, CHOICES);
+        choiceRow.replaceChildren.apply(choiceRow, choices.map(function (name, i) {
+          return h('button', {
+            type: 'button', class: 'answer-btn quality-btn choice-btn', 'data-name': name,
+            onclick: function () { answerChoice(name); },
+          }, [h('span', { class: 'kbd', text: String(i + 1) }), name]);
+        }));
+      }
       board.draw(ctx.store.summary('chord').bestStreak);
       shownAt = performance.now();
     }
@@ -98,6 +123,16 @@
       const ok = root_.letter === r.letter && root_.acc === r.acc && q === current.chord.quality;
       const given = root_.letter + M.ACC_SYMBOL[root_.acc] + M.QUALITIES[q].suffix;
       finish(ok, given);
+    }
+
+    function answerChoice(name) {
+      if (locked) return;
+      const correct = M.chordName(current.chord);
+      Array.prototype.forEach.call(choiceRow.children, function (b) {
+        if (b.dataset.name === correct) b.classList.add('good');
+        else if (b.dataset.name === name) b.classList.add('bad');
+      });
+      finish(name === correct, name);
     }
 
     function toggleKey(m) {
@@ -155,8 +190,12 @@
       onKey: function (e) {
         if (locked) return false;
         const n = parseInt(e.key, 10);
-        if (n >= 1 && n <= settings.qualities.length) { answerName(settings.qualities[n - 1]); return true; }
         if (e.key === 'Enter') { checkSelected(); return true; }
+        if (settings.answerStyle !== 'build') {
+          if (n >= 1 && n <= choices.length) { answerChoice(choices[n - 1]); return true; }
+          return false;
+        }
+        if (n >= 1 && n <= settings.qualities.length) { answerName(settings.qualities[n - 1]); return true; }
         return picker.handleKey(e);
       },
     };
