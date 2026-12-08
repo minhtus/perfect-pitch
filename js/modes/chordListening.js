@@ -11,17 +11,18 @@
   const isNotes = function (v) { return v.what === 'notes'; };
   const SETUP = {
     notes: {
-      defaults: { range: 'middle', answerBy: 'name', accidentals: false },
+      defaults: { range: '1', answerBy: 'name', accidentals: false },
       fields: [
-        O.range([['middle', '1 octave'], ['wide', '3 octaves']]),
+        O.octaveRange(),
         O.answerBy([['name', 'Note name'], ['key', 'Exact key']]),
         O.accidentals(),
       ],
-      renames: { blackKeys: ['accidentals'], wideRange: ['range', function (v) { return v ? 'wide' : 'middle'; }] },
+      renames: { blackKeys: ['accidentals'], wideRange: ['range', function (v) { return v ? '3' : '1'; }] },
     },
     chords: {
-      defaults: { answerBy: 'type', qualities: ['maj', 'min'], inversions: false, playback: 'block' },
+      defaults: { range: '1', answerBy: 'type', qualities: ['maj', 'min'], inversions: false, playback: 'block' },
       fields: [
+        O.octaveRange(),
         O.answerBy([['type', 'Chord type'], ['exact', 'Exact chord']]),
         O.chordTypes(),
         O.inversions(),
@@ -31,7 +32,6 @@
     },
   };
   const SETTLE_MS = 150;
-  const PIANO_LOW = 48, PIANO_HIGH = 83; // C3 – B5
 
   function create(ctx, MODE_ID, WHAT) {
     let settings, items, current, target, lastKey, playedAt, locked, stats, picker, piano;
@@ -42,6 +42,7 @@
 
     const mode = function () { return isNotes(settings) ? 'notes' : settings.answerBy === 'exact' ? 'exact' : 'type'; };
     const exactKey = function () { return isNotes(settings) && settings.answerBy === 'key'; };
+    const octaves = function () { return C.HEAR_OCTAVES[settings.range] || [4]; };
     const targetMidis = function () { return target.notes ? target.notes.map(M.midi) : [M.midi(target)]; };
 
     function play(t) {
@@ -65,6 +66,8 @@
       container_ = container;
       settings = O.migrate(ctx.store.getSettings(MODE_ID, setup.defaults), setup.renames);
       settings.what = WHAT;
+      settings.range = { middle: '1', wide: '3' }[settings.range] || settings.range; // older names
+      if (!C.HEAR_OCTAVES[settings.range]) settings.range = '1';
       stats = root.UI.statsPanel(ctx.store, MODE_ID);
       staffEl = h('div', { class: 'staff-wrap listen-staff' });
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });
@@ -80,7 +83,8 @@
       checkWrap = h('div', { class: 'center' }, [h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check chord'])]);
       const usesPiano = mode() !== 'type';
 
-      container.replaceChildren(
+      // replaceChildren would print an empty (null) slot as the text "null", so drop empty slots.
+      container.replaceChildren.apply(container, [
         root.UI.settingsForm(setup.fields, settings, function (s) {
           ctx.store.setSettings(MODE_ID, s);
           mount(container_); // fields shown depend on the settings
@@ -93,9 +97,13 @@
         hintEl,
         usesPiano ? pianoEl : null,
         usesPiano && mode() === 'exact' ? checkWrap : null,
-        stats.el
-      );
-      piano = usesPiano ? root.Input.Piano(pianoEl, { low: PIANO_LOW, high: PIANO_HIGH, onPress: onPianoPress }) : null;
+        stats.el,
+      ].filter(Boolean));
+      // The chosen octaves plus one octave each side (chords also reach up into the next octave).
+      const octs = octaves();
+      const low = Math.max(21, 12 * octs[0]);                          // C one octave below the lowest
+      const high = Math.min(108, 12 * (octs[octs.length - 1] + 2) + 11); // B one octave above the highest
+      piano = usesPiano ? root.Input.Piano(pianoEl, { low: low, high: high, onPress: onPianoPress }) : null;
       buildAnswers();
       if (started) next(true); else showIdle();
     }
@@ -149,10 +157,10 @@
       current = C.pickWeighted(items, function (k) { return ctx.store.statsFor(MODE_ID, k); }, lastKey);
       lastKey = current.key;
       if (mode() === 'notes') {
-        const octs = settings.range === 'wide' ? [3, 4, 5] : [4];
+        const octs = octaves();
         target = C.noteForPc(current.pc, octs[Math.floor(Math.random() * octs.length)]);
       } else {
-        target = C.randomListeningChord(current);
+        target = C.randomListeningChord(current, null, octaves());
       }
       staffEl.replaceChildren(h('div', { class: 'mystery', text: '?' }));
       compareEl.replaceChildren();

@@ -26,6 +26,11 @@
       ]);
     },
 
+    // Octave ranges shared by the hearing tabs (values index Core.HEAR_OCTAVES).
+    octaveRange: function () {
+      return Options.range([['1', '1 octave (C4–B4)'], ['2', '2 octaves (C3–B4)'], ['3', '3 octaves (C3–B5)']]);
+    },
+
     answerBy: function (options) {
       return { key: 'answerBy', label: 'Answer by', type: 'select', options: options };
     },

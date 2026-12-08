@@ -161,3 +161,13 @@ test('moveItems migrates prefixed stats between exercises', () => {
   assert.equal(store.statsFor('hearnote', 'n:0').c, 1);
   assert.equal(store.statsFor('listen', 'n:0'), undefined);
 });
+
+test('hearing chords: root lands in one of the chosen octaves', () => {
+  for (const [range, octs] of Object.entries(C.HEAR_OCTAVES)) {
+    for (let i = 0; i < 40; i++) {
+      const chord = C.randomListeningChord({ quality: 'min7', inversion: 0 }, null, octs);
+      assert.ok(octs.includes(chord.root.octave), range + ': ' + M.name(chord.root, true));
+      assert.ok(M.maxAbsAccidental(chord) <= 1);
+    }
+  }
+});

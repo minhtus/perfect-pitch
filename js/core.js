@@ -127,18 +127,21 @@
     return items;
   }
 
-  function randomListeningChord(item, rng) {
+  // Hearing ranges are octaves around middle C (C4 = octave 4).
+  const HEAR_OCTAVES = { 1: [4], 2: [3, 4], 3: [3, 4, 5] };
+
+  // A chord of the item's type with a random root in one of the given octaves (default: octave 4).
+  function randomListeningChord(item, rng, octaves) {
     const r = rng || Math.random;
+    const octs = octaves || [4];
     const roots = NATURAL_ROOTS.concat(ACCIDENTAL_ROOTS);
     for (let tries = 0; tries < 20; tries++) {
       const pick = roots[Math.floor(r() * roots.length)];
-      const chord = placeChord(pick[0], pick[1], item.quality, item.inversion, 'bass');
-      if (M.maxAbsAccidental(chord) <= 1) {
-        // Move up an octave so it sounds in a comfortable middle register.
-        return M.buildChord(M.note(chord.root.letter, chord.root.acc, chord.root.octave + 1), item.quality, item.inversion);
-      }
+      const oct = octs[Math.floor(r() * octs.length)];
+      const chord = M.buildChord(M.note(pick[0], pick[1], oct), item.quality, item.inversion);
+      if (M.maxAbsAccidental(chord) <= 1) return chord;
     }
-    return M.buildChord(M.note('C', 0, 4), item.quality, item.inversion);
+    return M.buildChord(M.note('C', 0, octs[0]), item.quality, item.inversion);
   }
 
   // ---------- Adaptive picking ----------
@@ -262,7 +265,7 @@
   }
 
   const api = {
-    NOTE_RANGES, noteItems, chordReadingItems, listeningItems, hearNoteItems, noteForPc, randomListeningChord, placeChord,
+    NOTE_RANGES, noteItems, chordReadingItems, listeningItems, hearNoteItems, noteForPc, randomListeningChord, HEAR_OCTAVES, placeChord,
     itemWeight, pickWeighted, createStore, memoryStorage,
   };
 
