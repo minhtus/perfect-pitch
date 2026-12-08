@@ -277,6 +277,21 @@
         };
       },
       resetMode: function (m) { delete state.modes[m]; save(); },
+      // Move items whose key starts with prefix from one exercise's stats to another's.
+      moveItems: function (from, to, prefix) {
+        const src = state.modes[from];
+        if (!src) return;
+        const keys = Object.keys(src.items).filter(function (k) { return k.indexOf(prefix) === 0; });
+        if (!keys.length) return;
+        const dst = mode(to);
+        keys.forEach(function (k) {
+          const s = src.items[k];
+          dst.items[k] = s; dst.c += s.c; dst.w += s.w;
+          src.c -= s.c; src.w -= s.w;
+          delete src.items[k];
+        });
+        save();
+      },
       getSettings: function (m, defaults) {
         return Object.assign({}, defaults, state.settings[m] || {});
       },

@@ -3,7 +3,9 @@
   'use strict';
   const store = root.Core.createStore();
   const ctx = { store: store, audio: root.PPAudio, midi: root.Input.Midi };
-  const ORDER = ['note', 'chord', 'listen'];
+  const ORDER = ['note', 'chord', 'hearnote', 'listen'];
+  // Single-note hearing used to live inside the 'listen' tab.
+  store.moveItems('listen', 'hearnote', 'n:');
   const main = document.getElementById('main');
   const tabs = document.getElementById('tabs');
   const midiStatus = document.getElementById('midi-status');

@@ -1,4 +1,4 @@
-// Ear training: hear a note or a chord and identify it.
+// Ear training, used by two tabs: "Hear notes" and "Hear chords".
 //   Notes:              name the note (or press it on the piano).
 //   Chords, type only:  pick major / minor / ...
 //   Chords, exact:      name root + type (or play the chord back on the piano).
@@ -15,7 +15,6 @@
   const isNotes = function (v) { return v.what === 'notes'; };
   const isChords = function (v) { return v.what === 'chords'; };
   const FIELDS = [
-    { key: 'what', label: 'Hear', type: 'select', options: [['chords', 'Chords'], ['notes', 'Single notes']] },
     { key: 'answer', label: 'Answer', type: 'select', when: isChords, options: [
       ['type', 'Chord type only (major, minor…)'], ['exact', 'Exact chord (root + type)']] },
     { key: 'qualities', label: 'Chord types', type: 'multi', when: isChords, options: QUALITY_OPTIONS },
@@ -28,7 +27,7 @@
   const SETTLE_MS = 150;
   const PIANO_LOW = 48, PIANO_HIGH = 83; // C3 – B5
 
-  function create(ctx) {
+  function create(ctx, MODE_ID, WHAT) {
     let settings, items, current, target, lastKey, playedAt, locked, board, stats, picker, piano;
     let staffEl, feedbackEl, answersEl, playBtn, compareEl, hintEl, checkWrap, qualityRow, root_;
     let selectedKeys = new Set(), settleTimer, timer, started = false, container_;
@@ -55,9 +54,10 @@
 
     function mount(container) {
       container_ = container;
-      settings = ctx.store.getSettings('listen', DEFAULTS);
+      settings = ctx.store.getSettings(MODE_ID, DEFAULTS);
+      settings.what = WHAT;
       board = root.UI.scoreboard();
-      stats = root.UI.statsPanel(ctx.store, 'listen');
+      stats = root.UI.statsPanel(ctx.store, MODE_ID);
       staffEl = h('div', { class: 'staff-wrap listen-staff' });
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });
       compareEl = h('div', { class: 'compare' });
@@ -74,7 +74,7 @@
 
       container.replaceChildren(
         root.UI.settingsForm(FIELDS, settings, function (s) {
-          ctx.store.setSettings('listen', s);
+          ctx.store.setSettings(MODE_ID, s);
           mount(container_); // fields shown depend on the settings
         }),
         h('div', { class: 'card' }, [
@@ -122,7 +122,7 @@
       compareEl.replaceChildren();
       feedbackEl.textContent = 'Press Start, listen, then answer.';
       feedbackEl.className = 'feedback';
-      board.draw(ctx.store.summary('listen').bestStreak);
+      board.draw(ctx.store.summary(MODE_ID).bestStreak);
     }
 
     function onPlay() {
@@ -136,7 +136,7 @@
       locked = false;
       root_ = null;
       selectedKeys = new Set();
-      current = C.pickWeighted(items, function (k) { return ctx.store.statsFor('listen', k); }, lastKey);
+      current = C.pickWeighted(items, function (k) { return ctx.store.statsFor(MODE_ID, k); }, lastKey);
       lastKey = current.key;
       if (mode() === 'notes') {
         const octs = settings.wideRange ? [3, 4, 5] : [4];
@@ -152,7 +152,7 @@
       Array.prototype.forEach.call(qualityRow.children, function (b) { b.classList.remove('good', 'bad'); });
       if (picker) { picker.reset(); picker.select(null); }
       if (piano) piano.clear();
-      board.draw(ctx.store.summary('listen').bestStreak);
+      board.draw(ctx.store.summary(MODE_ID).bestStreak);
       if (autoplay) play(target);
       playedAt = performance.now();
     }
@@ -235,8 +235,8 @@
       locked = true;
       const ms = performance.now() - playedAt;
       const streak = board.answer(ok);
-      ctx.store.record('listen', current.key, ok, ms, streak, label(current));
-      board.draw(ctx.store.summary('listen').bestStreak);
+      ctx.store.record(MODE_ID, current.key, ok, ms, streak, label(current));
+      board.draw(ctx.store.summary(MODE_ID).bestStreak);
       const notes = target.notes || [target];
       const clef = M.step(notes[0]) < 26 ? 'bass' : 'treble';
       Staff.render(staffEl, { clef: clef, notes: notes, classes: notes.map(function () { return ok ? 'good' : 'bad'; }) });
@@ -284,5 +284,7 @@
   }
 
   root.Modes = root.Modes || {};
-  root.Modes.listen = { id: 'listen', title: 'Ear training', create: create };
+  // 'listen' keeps its id so existing chord-hearing progress stays.
+  root.Modes.listen = { id: 'listen', title: 'Hear chords', create: function (ctx) { return create(ctx, 'listen', 'chords'); } };
+  root.Modes.hearnote = { id: 'hearnote', title: 'Hear notes', create: function (ctx) { return create(ctx, 'hearnote', 'notes'); } };
 })(window);

@@ -6,7 +6,10 @@ A free, no-account piano trainer that runs in the browser. Three exercises:
 |-----|-------------|-------------|
 | **Read notes** | A note appears on the staff; name it | Letter buttons, computer keys `C D E F G A B` (`[` = ♭, `]` = ♯), on-screen piano, or your digital piano |
 | **Read chords** | A chord appears on the staff; name it | Pick from 4 chord names (number keys), or "Root, then type" (harder); or click its keys + **Check**; or play it on your piano |
-| **Ear training** | A note or chord plays; identify it | **Notes:** name it or press it. **Chords:** type only (major/minor…) or exact chord (root + type, or play it back). `Space` replays, **Play C** gives a reference. After a miss, compare both sounds |
+| **Hear notes** | A note plays; name it | Letter buttons / keys, on-screen piano, or your piano. **Play C** gives a reference |
+| **Hear chords** | A chord plays; identify it | Type only (major/minor…), or exact chord (root + type, or play it back on the keys / your piano) |
+
+In both hearing tabs `Space` replays, and after a miss you can compare both sounds.
 
 Each exercise has settings (clef, range up to 4 ledger lines, ♯/♭, chord types, inversions,
 block vs broken playback). By ear, F♯ and G♭ count as the same answer.

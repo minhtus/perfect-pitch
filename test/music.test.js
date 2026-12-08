@@ -150,3 +150,14 @@ test('hear-note items: white keys by default, 12 with black keys, labelled', () 
   assert.equal(all[0].label, 'C');
   all.forEach((it, pc) => assert.equal(M.pitchClass(M.midi(C.noteForPc(it.pc, 4))), pc));
 });
+
+test('moveItems migrates prefixed stats between exercises', () => {
+  const store = C.createStore(C.memoryStorage());
+  store.record('listen', 'n:0', true, 1000, 1);
+  store.record('listen', 'maj/i0', false, 1000, 0);
+  store.moveItems('listen', 'hearnote', 'n:');
+  assert.equal(store.summary('listen').total, 1);
+  assert.equal(store.summary('hearnote').total, 1);
+  assert.equal(store.statsFor('hearnote', 'n:0').c, 1);
+  assert.equal(store.statsFor('listen', 'n:0'), undefined);
+});
