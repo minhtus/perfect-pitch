@@ -80,7 +80,8 @@
     function answerLetter(letter, acc) {
       if (locked || byKey()) return;
       const ok = letter === current.note.letter && (settings.accidentals ? acc === current.note.acc : true);
-      if (ok) ctx.audio.playNote(M.midi(current.note));
+      // Always sound the note you picked (same octave as the one shown), like pressing a key.
+      ctx.audio.playNote(M.midi(M.note(letter, settings.accidentals ? acc : 0, current.note.octave)));
       finish(ok, 'you said ' + letter + M.ACC_SYMBOL[settings.accidentals ? acc : 0]);
     }
 

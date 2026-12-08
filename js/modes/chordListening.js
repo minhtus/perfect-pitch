@@ -195,6 +195,7 @@
     function answerNoteName(letter, acc) {
       if (locked || exactKey()) return;
       const yours = M.note(letter, acc, target.octave);
+      ctx.audio.playNote(M.midi(yours), { duration: 1 });
       finish(M.pitchClass(M.midi(yours)) === M.pitchClass(M.midi(target)), yours, M.name(yours));
     }
 
