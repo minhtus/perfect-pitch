@@ -13,7 +13,7 @@
     notes: {
       defaults: { range: 'middle', answerBy: 'name', accidentals: false },
       fields: [
-        O.range([['middle', 'Around middle C (C4–B4)'], ['wide', 'Wide, 3 octaves (C3–B5)']]),
+        O.range([['middle', 'One octave (around middle C)'], ['wide', 'Three octaves']]),
         O.answerBy([['name', 'Note name (any octave)'], ['key', 'Exact key on the piano (right octave)']]),
         O.accidentals(),
       ],

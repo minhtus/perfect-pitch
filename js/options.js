@@ -6,19 +6,12 @@
 
   const QUALITY_OPTIONS = Object.keys(M.QUALITIES).map(function (q) { return [q, M.QUALITIES[q].label]; });
 
-  // Format a step range as "C4–G4".
-  function span(lowStep, highStep) {
-    return M.name(M.fromStep(lowStep), true) + '–' + M.name(M.fromStep(highStep), true);
-  }
-
   const Options = {
-    span: span,
-
     clef: function () {
       return { key: 'clef', label: 'Clef', type: 'select', options: [['treble', 'Treble'], ['bass', 'Bass'], ['both', 'Both']] };
     },
 
-    // options: [[value, label]] or function(values) -> [[value, label]] (labels should show the notes)
+    // options: [[value, label]]; labels should describe the range in words (no note examples)
     range: function (options) {
       return { key: 'range', label: 'Range', type: 'select', options: options };
     },

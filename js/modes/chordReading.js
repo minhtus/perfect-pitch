@@ -9,28 +9,11 @@
   };
   const CHOICES = 4;
 
-  // "Normal (C4–A5)": the lowest and highest note any chord can use with these settings.
-  function chordSpan(values, clef, range) {
-    const items = C.chordReadingItems(Object.assign({}, values, { clef: clef, range: range }));
-    let lo = Infinity, hi = -Infinity;
-    items.forEach(function (i) {
-      lo = Math.min(lo, M.step(i.chord.notes[0]));
-      hi = Math.max(hi, M.step(i.chord.notes[i.chord.notes.length - 1]));
-    });
-    return O.span(lo, hi);
-  }
-  function rangeOptions(values) {
-    return [['normal', 'Normal'], ['wide', 'Wide, also an octave up/down']].map(function (o) {
-      const sp = values.clef === 'both'
-        ? 'treble ' + chordSpan(values, 'treble', o[0]) + ', bass ' + chordSpan(values, 'bass', o[0])
-        : chordSpan(values, values.clef, o[0]);
-      return [o[0], o[1] + ' (' + sp + ')'];
-    });
-  }
+  const RANGE_OPTIONS = [['normal', 'Around the staff'], ['wide', 'Wide: also an octave higher and lower']];
 
   const FIELDS = [
     O.clef(),
-    O.range(rangeOptions),
+    O.range(RANGE_OPTIONS),
     O.answerBy([['choices', 'Picking the chord name'], ['build', 'Root, then type (harder)']]),
     O.chordTypes(),
     O.inversions(),
@@ -64,7 +47,7 @@
       hintEl = h('p', { class: 'hint' });
 
       container.replaceChildren(
-        root.UI.settingsForm(FIELDS, settings, function (s) { ctx.store.setSettings('chord', s); mount(container); }), // labels depend on other settings
+        root.UI.settingsForm(FIELDS, settings, function (s) { ctx.store.setSettings('chord', s); mount(container); }),
         h('div', { class: 'card' }, [board.el, staffEl, feedbackEl, answers]),
         hintEl,
         pianoEl,

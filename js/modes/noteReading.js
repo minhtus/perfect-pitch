@@ -4,32 +4,17 @@
   const M = root.Music, C = root.Core, h = root.UI.h;
 
   const DEFAULTS = { clef: 'treble', range: 'beginner', accidentals: false, answerBy: 'name' };
-  const RANGE_NAMES = [
-    ['beginner', 'Around middle C'],
-    ['staff', 'Staff only'],
+  const RANGE_OPTIONS = [
+    ['beginner', 'Middle C hand position'],
+    ['staff', 'Inside the staff'],
     ['ledger', 'Staff + 2 ledger lines'],
-    ['wide', 'Wide, up to 4 ledger lines'],
+    ['wide', 'Staff + 4 ledger lines'],
   ];
-
-  function rangeText(clef, range) {
-    const r = C.NOTE_RANGES[clef][range];
-    return root.Options.span(r[0], r[1]);
-  }
-
-  // Option labels show the real notes for the chosen clef, e.g. "Around middle C (C4–G4)".
-  function rangeOptions(values) {
-    return RANGE_NAMES.map(function (o) {
-      const span = values.clef === 'both'
-        ? 'treble ' + rangeText('treble', o[0]) + ', bass ' + rangeText('bass', o[0])
-        : rangeText(values.clef, o[0]);
-      return [o[0], o[1] + ' (' + span + ')'];
-    });
-  }
 
   const O = root.Options;
   const FIELDS = [
     O.clef(),
-    O.range(rangeOptions),
+    O.range(RANGE_OPTIONS),
     O.answerBy([['name', 'Note name (C D E…)'], ['key', 'Exact key on the piano (right octave)']]),
     O.accidentals(),
   ];
@@ -53,7 +38,7 @@
       container.replaceChildren(
         root.UI.settingsForm(FIELDS, settings, function (s) {
           ctx.store.setSettings('note', s);
-          mount(container); // option labels depend on the clef
+          mount(container); // answer mode changes the layout
         }),
         h('div', { class: 'card' }, [board.el, staffEl, feedbackEl, answers]),
         h('p', {
