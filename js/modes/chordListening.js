@@ -227,7 +227,9 @@
     function answerNoteName(pc) {
       if (locked || exactKey()) return;
       const yours = C.noteForPc(pc, target.octave);
-      if (!isBusy()) ctx.audio.playNote(M.midi(yours), { duration: 1 }); // never on top of the question
+      // Sound your pick, but never on top of the question: if it's still sounding, play right after.
+      clearTimeout(deferTimer);
+      deferTimer = afterPlayback(function () { ctx.audio.playNote(M.midi(yours), { duration: 1 }); });
       finish(pc === M.pitchClass(M.midi(target)), yours, root.UI.pcLabel(pc));
     }
 
