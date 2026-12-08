@@ -9,12 +9,12 @@
   };
   const CHOICES = 4;
 
-  const RANGE_OPTIONS = [['normal', 'Around the staff'], ['wide', 'Wide: also an octave higher and lower']];
+  const RANGE_OPTIONS = [['normal', 'Staff'], ['wide', 'Wide (±1 octave)']];
 
   const FIELDS = [
     O.clef(),
     O.range(RANGE_OPTIONS),
-    O.answerBy([['choices', 'Picking the chord name'], ['build', 'Root, then type (harder)']]),
+    O.answerBy([['choices', 'Chord name'], ['build', 'Root + type']]),
     O.chordTypes(),
     O.inversions(),
     O.accidentals(),

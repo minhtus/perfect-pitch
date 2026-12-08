@@ -11,8 +11,8 @@ A free, no-account piano trainer that runs in the browser. Three exercises:
 
 In both hearing tabs `Space` replays, and after a miss you can compare both sounds.
 
-Each exercise has settings (clef, range up to 4 ledger lines, ♯/♭, chord types, inversions,
-block vs broken playback). By ear, F♯ and G♭ count as the same answer.
+Each tab has the same kind of settings (Clef, Range, Answer by, ♯ and ♭, Chord types, Inversions,
+Play as). By ear, F♯ and G♭ count as the same answer.
 Items you miss or answer slowly come up more often. Progress is saved in your browser
 (nothing leaves your computer); open **Your progress** to see accuracy and weak spots.
 

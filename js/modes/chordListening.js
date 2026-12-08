@@ -13,8 +13,8 @@
     notes: {
       defaults: { range: 'middle', answerBy: 'name', accidentals: false },
       fields: [
-        O.range([['middle', 'One octave (around middle C)'], ['wide', 'Three octaves']]),
-        O.answerBy([['name', 'Note name (any octave)'], ['key', 'Exact key on the piano (right octave)']]),
+        O.range([['middle', '1 octave'], ['wide', '3 octaves']]),
+        O.answerBy([['name', 'Note name'], ['key', 'Exact key']]),
         O.accidentals(),
       ],
       renames: { blackKeys: ['accidentals'], wideRange: ['range', function (v) { return v ? 'wide' : 'middle'; }] },
@@ -22,7 +22,7 @@
     chords: {
       defaults: { answerBy: 'type', qualities: ['maj', 'min'], inversions: false, playback: 'block' },
       fields: [
-        O.answerBy([['type', 'Chord type only (major, minor…)'], ['exact', 'Exact chord (root + type)']]),
+        O.answerBy([['type', 'Chord type'], ['exact', 'Exact chord']]),
         O.chordTypes(),
         O.inversions(),
         O.playback(),

@@ -21,7 +21,7 @@
     },
 
     accidentals: function () {
-      return { key: 'accidentals', label: 'Include ♯ and ♭', type: 'check' };
+      return { key: 'accidentals', label: '♯ and ♭', type: 'check' };
     },
 
     chordTypes: function () {
@@ -29,12 +29,12 @@
     },
 
     inversions: function () {
-      return { key: 'inversions', label: 'Include inversions', type: 'check' };
+      return { key: 'inversions', label: 'Inversions', type: 'check' };
     },
 
     playback: function () {
       return { key: 'playback', label: 'Play as', type: 'select', options: [
-        ['block', 'Block (all at once)'], ['arpeggio', 'Broken (one by one)'], ['both', 'Broken, then block']] };
+        ['block', 'Block'], ['arpeggio', 'Broken'], ['both', 'Broken, then block']] };
     },
 
     // Rename settings saved by older versions: { oldKey: [newKey, convert(oldValue)] }.
