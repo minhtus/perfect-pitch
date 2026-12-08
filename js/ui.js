@@ -25,9 +25,10 @@
     fields.forEach(function (f) {
       if (f.when && !f.when(values)) return;
       if (f.type === 'select') {
+        const options = typeof f.options === 'function' ? f.options(values) : f.options;
         const sel = h('select', {
           onchange: function () { values[f.key] = sel.value; onChange(values); },
-        }, f.options.map(function (o) {
+        }, options.map(function (o) {
           return h('option', { value: o[0], selected: values[f.key] === o[0] }, [o[1]]);
         }));
         form.appendChild(h('label', { class: 'field' }, [h('span', { text: f.label }), sel]));

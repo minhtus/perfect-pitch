@@ -239,3 +239,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .tabs button { padding: 6px 10px; font-size: 14px; }
   .letter-btn { min-width: 40px; }
 }
+
+/* Exact-key mode: the piano is the only answer, so make it bigger. */
+.piano-main .piano { height: 190px; }
+.piano-main .key-label { font-size: 13px; font-weight: 600; }
