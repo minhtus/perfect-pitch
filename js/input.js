@@ -14,7 +14,9 @@
     let whiteCount = 0;
     for (let m = low; m <= high; m++) if (!BLACK[M.pitchClass(m)]) whiteCount++;
     const whiteW = 100 / whiteCount;
-    wrap.style.minWidth = (whiteCount * 34) + 'px';
+    // Fit the screen on a PC (keys 22–56px wide); scroll only when the screen is too narrow (phones).
+    wrap.style.minWidth = (whiteCount * 22) + 'px';
+    wrap.style.maxWidth = (whiteCount * 56) + 'px';
 
     let wi = 0;
     for (let m = low; m <= high; m++) {
