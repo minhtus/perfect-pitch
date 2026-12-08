@@ -114,15 +114,15 @@
         answersEl.replaceChildren(qualityRow);
         hintEl.textContent = 'Space = play again · number keys = answer · Enter = next';
       } else if (m === 'exact') {
-        picker = root.UI.letterPicker({ accidentals: true, onLetter: pickRoot });
+        picker = root.UI.noteButtons({ accidentals: true, onPick: pickRoot }); // heard roots can be any of the 12 keys
         answersEl.replaceChildren(picker.el, qualityRow);
         hintEl.textContent = 'Pick the root, then the type. Or find the chord on the keys below and press Check, or play it on your piano. Space = play again.';
       } else {
-        picker = root.UI.letterPicker({ accidentals: settings.accidentals, onLetter: answerNoteName });
+        picker = root.UI.noteButtons({ accidentals: settings.accidentals, onPick: answerNoteName });
         answersEl.replaceChildren(exactKey() ? '' : picker.el);
         hintEl.textContent = exactKey()
           ? 'Press the exact key you heard, in the right octave, on the keys below or your piano (middle C = C4). Space = play again.'
-          : 'Name the note (C D E F G A B keys, [ ♭ ] ♯) or press it in any octave on the keys below / your piano. Space = play again.';
+          : 'Name the note (C D E F G A B keys; Shift + letter = ♯) or press it in any octave on the keys below / your piano. Space = play again.';
       }
     }
 
@@ -175,11 +175,11 @@
       finish(q === target.quality, yours, M.QUALITIES[q].label);
     }
 
-    function pickRoot(letter, acc) {
+    function pickRoot(pc) {
       if (locked) return;
-      root_ = M.note(letter, acc, target.root.octave);
-      picker.select(letter);
-      feedbackEl.textContent = 'Root: ' + M.name(root_) + ' — now pick the type';
+      root_ = C.noteForPc(pc, target.root.octave);
+      picker.select(pc);
+      feedbackEl.textContent = 'Root: ' + root.UI.pcLabel(pc) + ' — now pick the type';
       feedbackEl.className = 'feedback';
     }
 
@@ -192,11 +192,11 @@
       finish(ok, yours, M.chordName(yours));
     }
 
-    function answerNoteName(letter, acc) {
+    function answerNoteName(pc) {
       if (locked || exactKey()) return;
-      const yours = M.note(letter, acc, target.octave);
+      const yours = C.noteForPc(pc, target.octave);
       ctx.audio.playNote(M.midi(yours), { duration: 1 });
-      finish(M.pitchClass(M.midi(yours)) === M.pitchClass(M.midi(target)), yours, M.name(yours));
+      finish(pc === M.pitchClass(M.midi(target)), yours, root.UI.pcLabel(pc));
     }
 
     function answerNoteMidi(m) {

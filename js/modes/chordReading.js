@@ -59,13 +59,13 @@
 
     function rebuild(answers, pianoEl) {
       items = C.chordReadingItems(settings);
-      picker = root.UI.letterPicker({
-        accidentals: true,
-        onLetter: function (letter, acc) {
+      picker = root.UI.noteButtons({
+        accidentals: settings.accidentals,
+        onPick: function (pc) {
           if (locked) return;
-          root_ = { letter: letter, acc: acc };
-          picker.select(letter);
-          feedbackEl.textContent = 'Root: ' + letter + M.ACC_SYMBOL[acc] + ' — now pick the type';
+          root_ = pc; // pitch class of the chosen root
+          picker.select(pc);
+          feedbackEl.textContent = 'Root: ' + root.UI.pcLabel(pc) + ' — now pick the type';
           feedbackEl.className = 'feedback';
         },
       });
@@ -78,7 +78,7 @@
       choiceRow = h('div', { class: 'quality-row choice-row' });
       if (settings.answerBy === 'build') {
         answers.replaceChildren(picker.el, qualityRow);
-        hintEl.textContent = 'Pick the root, then the chord type (computer keys: the letter, then the number on the type button). Or click the keys below and press Check, or play it on your piano.';
+        hintEl.textContent = 'Pick the root, then the chord type (computer keys: the letter, Shift + letter = ♯, then the number on the type button). Or click the keys below and press Check, or play it on your piano.';
       } else {
         answers.replaceChildren(choiceRow);
         hintEl.textContent = 'Pick the chord name (or press its number). Or click the keys below and press Check, or play it on your piano.';
@@ -119,14 +119,14 @@
 
     function answerName(q) {
       if (locked) return;
-      if (!root_) {
+      if (root_ === null) {
         feedbackEl.textContent = 'Pick the root note first';
         feedbackEl.className = 'feedback';
         return;
       }
       const r = current.chord.root;
-      const ok = root_.letter === r.letter && root_.acc === r.acc && q === current.chord.quality;
-      const given = root_.letter + M.ACC_SYMBOL[root_.acc] + M.QUALITIES[q].suffix;
+      const ok = root_ === M.pitchClass(M.midi(r)) && q === current.chord.quality;
+      const given = root.UI.pcLabel(root_) + ' ' + M.QUALITIES[q].label.toLowerCase();
       finish(ok, given);
     }
 

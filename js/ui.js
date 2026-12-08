@@ -60,55 +60,66 @@
     return form;
   }
 
-  // Accidental toggle (♭ ♮ ♯) + letter buttons. onLetter(letter, acc).
-  function letterPicker(opts) {
-    let acc = 0;
-    const accButtons = {};
-    const accRow = h('div', { class: 'acc-row', hidden: !opts.accidentals });
-    [[-1, '♭'], [0, '♮'], [1, '♯']].forEach(function (a) {
-      const b = h('button', {
-        type: 'button', class: 'acc-btn' + (a[0] === 0 ? ' on' : ''), 'aria-pressed': a[0] === 0 ? 'true' : 'false',
-        title: a[0] === -1 ? 'Flat ( [ key )' : a[0] === 1 ? 'Sharp ( ] key )' : 'Natural',
-        onclick: function () { setAcc(a[0]); },
-      }, [a[1]]);
-      accButtons[a[0]] = b;
-      accRow.appendChild(b);
-    });
-    function setAcc(v) {
-      acc = v;
-      Object.keys(accButtons).forEach(function (k) {
-        const on = Number(k) === v;
-        accButtons[k].classList.toggle('on', on);
-        accButtons[k].setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
+  // Note-name buttons laid out like a piano: white keys C D E F G A B on the bottom row,
+  // and (when accidentals are on) the black keys C♯/D♭ … A♯/B♭ above, between them.
+  // onPick(pitchClass). Keyboard: letter = white key, Shift + letter = the sharp above it.
+  const WHITE = [['C', 0], ['D', 2], ['E', 4], ['F', 5], ['G', 7], ['A', 9], ['B', 11]];
+  const BLACK = [[1, 'C♯', 'D♭', 2], [3, 'D♯', 'E♭', 4], [6, 'F♯', 'G♭', 8], [8, 'G♯', 'A♭', 10], [10, 'A♯', 'B♭', 12]];
+  const SHARP_OF = { c: 1, d: 3, f: 6, g: 8, a: 10 };
+
+  function noteButtons(opts) {
+    const buttons = {};
+    const grid = h('div', { class: 'note-buttons' + (opts.accidentals ? ' with-black' : '') });
+    // Build in piano order (C, C♯/D♭, D, …) so reading and Tab order are chromatic;
+    // the grid columns place black keys above the gap between their white neighbours.
+    for (let pc = 0; pc < 12; pc++) {
+      const w = WHITE.filter(function (x) { return x[1] === pc; })[0];
+      const k = BLACK.filter(function (x) { return x[0] === pc; })[0];
+      let b;
+      if (w) {
+        b = h('button', {
+          type: 'button', class: 'answer-btn note-btn white', style: 'grid-column: ' + (WHITE.indexOf(w) * 2 + 1) + ' / span 2',
+          'aria-label': w[0], onclick: function () { opts.onPick(pc); },
+        }, [w[0]]);
+      } else if (opts.accidentals) {
+        b = h('button', {
+          type: 'button', class: 'answer-btn note-btn black', style: 'grid-column: ' + k[3] + ' / span 2',
+          'aria-label': k[1] + ' or ' + k[2], onclick: function () { opts.onPick(pc); },
+        }, [h('span', { text: k[1] }), h('span', { text: k[2] })]);
+      } else {
+        continue;
+      }
+      buttons[pc] = b;
+      grid.appendChild(b);
     }
-    const letterButtons = {};
-    const letters = h('div', { class: 'letter-row' }, ['C', 'D', 'E', 'F', 'G', 'A', 'B'].map(function (l) {
-      const b = h('button', {
-        type: 'button', class: 'answer-btn letter-btn',
-        onclick: function () { opts.onLetter(l, acc); },
-      }, [l]);
-      letterButtons[l] = b;
-      return b;
-    }));
     return {
-      el: h('div', { class: 'letter-picker' }, [accRow, letters]),
-      setAcc: setAcc,
-      reset: function () { setAcc(0); },
-      select: function (letter) {
-        Object.keys(letterButtons).forEach(function (l) { letterButtons[l].classList.toggle('on', l === letter); });
+      el: grid,
+      reset: function () {},
+      select: function (pc) {
+        Object.keys(buttons).forEach(function (k) { buttons[k].classList.toggle('on', Number(k) === pc); });
       },
       handleKey: function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return false;
         const k = e.key.toLowerCase();
-        if (opts.accidentals && (k === '[' || k === '-')) { setAcc(acc === -1 ? 0 : -1); return true; }
-        if (opts.accidentals && (k === ']' || k === '=' || k === '#')) { setAcc(acc === 1 ? 0 : 1); return true; }
-        if ('cdefgab'.indexOf(k) >= 0 && k.length === 1 && !e.metaKey && !e.ctrlKey) {
-          opts.onLetter(k.toUpperCase(), acc);
-          return true;
+        const white = WHITE.filter(function (w) { return w[0].toLowerCase() === k; })[0];
+        if (!white) return false;
+        if (e.shiftKey) {
+          if (!opts.accidentals || !(k in SHARP_OF)) return false;
+          opts.onPick(SHARP_OF[k]);
+        } else {
+          opts.onPick(white[1]);
         }
-        return false;
+        return true;
       },
     };
+  }
+
+  // The usual name for a pitch class: C, C♯/D♭, D, D♯/E♭, ...
+  function pcLabel(pc) {
+    const w = WHITE.filter(function (x) { return x[1] === pc; })[0];
+    if (w) return w[0];
+    const b = BLACK.filter(function (x) { return x[0] === pc; })[0];
+    return b[1] + '/' + b[2];
   }
 
   function scoreboard() {
@@ -179,5 +190,5 @@
   }
   function M() { return root.Music; }
 
-  root.UI = { h, settingsForm, letterPicker, scoreboard, statsPanel, pianoRange };
+  root.UI = { h, settingsForm, noteButtons, pcLabel, scoreboard, statsPanel, pianoRange };
 })(window);

@@ -4,9 +4,9 @@ A free, no-account piano trainer that runs in the browser. Three exercises:
 
 | Tab | What you do | Answer with |
 |-----|-------------|-------------|
-| **Read notes** | A note appears on the staff; name it | Letter buttons, computer keys `C D E F G A B` (`[` = ♭, `]` = ♯), on-screen piano, or your digital piano |
+| **Read notes** | A note appears on the staff; name it | Note buttons (C, C♯/D♭, D … laid out like a piano), computer keys `C D E F G A B` (Shift + letter = ♯), on-screen piano, or your digital piano |
 | **Read chords** | A chord appears on the staff; name it | Pick from 4 chord names (number keys), or "Root, then type" (harder); or click its keys + **Check**; or play it on your piano |
-| **Hear notes** | A note plays; name it | Letter buttons / keys, on-screen piano, or your piano. **Play C** gives a reference |
+| **Hear notes** | A note plays; name it | Note buttons / keys, on-screen piano, or your piano. **Play C** gives a reference |
 | **Hear chords** | A chord plays; identify it | Type only (major/minor…), or exact chord (root + type, or play it back on the keys / your piano) |
 
 In both hearing tabs `Space` replays, and after a miss you can compare both sounds.

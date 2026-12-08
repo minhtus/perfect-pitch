@@ -154,8 +154,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- Answer buttons ---------- */
 .answers { display: flex; flex-direction: column; gap: 10px; align-items: center; }
-.acc-row, .letter-row, .quality-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.answer-btn, .acc-btn, .secondary-btn, .primary-btn, .play-btn {
+.quality-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.answer-btn, .secondary-btn, .primary-btn, .play-btn {
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: 10px;
@@ -164,10 +164,35 @@ button { font: inherit; color: inherit; cursor: pointer; }
   min-height: 44px;
   transition: background 0.12s, border-color 0.12s;
 }
-.answer-btn:hover, .acc-btn:hover, .secondary-btn:hover { border-color: var(--accent); }
-.letter-btn { min-width: 48px; font-size: 18px; }
-.acc-btn { min-width: 48px; font-family: 'Noto Music', system-ui, sans-serif; font-size: 30px; line-height: 1; padding: 2px 10px; }
-.acc-btn.on, .letter-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.answer-btn:hover, .secondary-btn:hover { border-color: var(--accent); }
+/* Note-name buttons shaped like a piano octave: white keys below, black keys above, between them. */
+.note-buttons {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  row-gap: 6px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.note-btn { margin: 0 3px; min-width: 0; padding: 8px 0; font-size: 18px; }
+.note-btn.white { grid-row: 2; }
+.note-buttons:not(.with-black) .note-btn.white { grid-row: 1; }
+.note-btn.black {
+  grid-row: 1;
+  margin: 0 6px;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1.2;
+  background: var(--black-key);
+  border-color: var(--black-key);
+  color: #fff;
+}
+.note-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.note-btn.black.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .quality-btn { display: inline-flex; align-items: center; gap: 8px; }
 .quality-btn.good { background: var(--good-soft); border-color: var(--good); color: var(--good); }
 .quality-btn.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
@@ -247,7 +272,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 520px) {
   .top { gap: 8px; }
   .tabs button { padding: 6px 10px; font-size: 14px; }
-  .letter-btn { min-width: 40px; }
 }
 
 /* Exact-key mode: the piano is the only answer, so make it bigger. */

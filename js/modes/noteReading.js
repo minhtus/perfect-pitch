@@ -45,14 +45,14 @@
           class: 'hint',
           text: byKey()
             ? 'Press the exact key, in the right octave, on the keys below or on your piano. Middle C is labelled C4.'
-            : 'Answer with the buttons, your computer keys (C D E F G A B, [ for ♭, ] for ♯), or any octave on the keys below / your piano.',
+            : 'Answer with the buttons, your computer keys (C D E F G A B; Shift + letter = ♯), or any octave on the keys below / your piano.',
         }),
         pianoEl,
         stats.el
       );
 
       items = C.noteItems(settings);
-      picker = root.UI.letterPicker({ accidentals: settings.accidentals, onLetter: answerLetter });
+      picker = root.UI.noteButtons({ accidentals: settings.accidentals, onPick: answerPc });
       if (!byKey()) answers.appendChild(picker.el);
       const range = root.UI.pianoRange(items.map(function (i) { return M.midi(i.note); }));
       if (byKey()) { // an extra octave each side, so picking the right octave actually matters
@@ -77,12 +77,13 @@
       shownAt = performance.now();
     }
 
-    function answerLetter(letter, acc) {
+    // A note-name button names a piano key (C♯/D♭ is one button), so compare pitch classes.
+    function answerPc(pc) {
       if (locked || byKey()) return;
-      const ok = letter === current.note.letter && (settings.accidentals ? acc === current.note.acc : true);
-      // Always sound the note you picked (same octave as the one shown), like pressing a key.
-      ctx.audio.playNote(M.midi(M.note(letter, settings.accidentals ? acc : 0, current.note.octave)));
-      finish(ok, 'you said ' + letter + M.ACC_SYMBOL[settings.accidentals ? acc : 0]);
+      const target = M.midi(current.note);
+      // Always sound the key you picked, in the octave of the note shown.
+      ctx.audio.playNote(target - M.pitchClass(target) + pc);
+      finish(pc === M.pitchClass(target), 'you said ' + root.UI.pcLabel(pc));
     }
 
     function answerMidi(m) {

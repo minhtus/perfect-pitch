@@ -137,14 +137,12 @@
   // ---------- Hearing single notes ----------
   const WHITE_PCS = [0, 2, 4, 5, 7, 9, 11];
   const PC_SPELLING = [['C', 0], ['C', 1], ['D', 0], ['E', -1], ['E', 0], ['F', 0], ['F', 1], ['G', 0], ['A', -1], ['A', 0], ['B', -1], ['B', 0]];
-  const ALT_SPELLING = { 1: 'D♭', 3: 'D♯', 6: 'G♭', 8: 'G♯', 10: 'A♯' };
+  const PC_LABELS = ['C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭', 'A', 'A♯/B♭', 'B'];
 
   function hearNoteItems(settings) {
     const pcs = settings.accidentals ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : WHITE_PCS;
     return pcs.map(function (pc) {
-      const sp = PC_SPELLING[pc];
-      const name = M.name(M.note(sp[0], sp[1], 4)) + (ALT_SPELLING[pc] ? '/' + ALT_SPELLING[pc] : '');
-      return { key: 'n:' + pc, pc: pc, label: name };
+      return { key: 'n:' + pc, pc: pc, label: PC_LABELS[pc] };
     });
   }
 
