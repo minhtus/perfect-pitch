@@ -9,7 +9,7 @@ A free, no-account piano trainer that runs in the browser. Three exercises:
 | **Hear notes** | A note plays; name it | Note buttons / keys, on-screen piano, or your piano. **Reference C** plays middle C to get your bearings |
 | **Hear chords** | A chord plays; identify it | **Chord type** (Major, Minor…), or **Exact chord**: one click on its name in the same chord-name grid as Read chords, or play it back on the keys / your piano |
 
-In both hearing tabs `Space` replays, and after a miss you can compare both sounds. Only one sound plays at a time: while a note or chord is sounding, replay, Next and answering are disabled.
+In both hearing tabs `Space` replays, and after a miss you can compare both sounds. While a broken chord is sounding (Play as: Broken), replay, Next and answering are disabled so sounds never collide.
 
 Each tab has the same kind of settings (Clef, Range, Answer by, ♯ and ♭, Chord types, Inversions,
 Play as). By ear, F♯ and G♭ count as the same answer.

@@ -45,9 +45,9 @@
     const octaves = function () { return C.HEAR_OCTAVES[settings.range] || [4]; };
     const targetMidis = function () { return target.notes ? target.notes.map(M.midi) : [M.midi(target)]; };
 
-    // ----- playback lock: one sound at a time -----
-    // While a question or comparison is sounding, Play again / Next / Hear … are disabled and
-    // auto-advance waits, so a long broken chord never collides with the next one.
+    // ----- playback lock -----
+    // While a broken chord is sounding, everything is disabled and auto-advance waits,
+    // so it never collides with the next sound.
     let busyUntil = 0, busyTimer, deferTimer;
     function isBusy() { return performance.now() < busyUntil; }
     // Everything you can press is disabled while sounding: play/reference, compare, answers, keys.
@@ -60,10 +60,13 @@
     }
     function afterPlayback(fn) { return setTimeout(fn, Math.max(0, busyUntil - performance.now())); }
 
+    // Only broken playback (notes one after another, ~1.5–3s) locks the controls; a single
+    // note or a block chord is instant, so it never blocks anything.
     function sound(ms, opts) {
       if (isBusy()) return;
       const sec = ctx.audio.playNotes(ms, opts) || 0;
-      busyUntil = performance.now() + sec * 1000;
+      const locks = !!(opts && opts.arpeggio) && ms.length > 1;
+      busyUntil = locks ? performance.now() + sec * 1000 : 0;
       refreshBusy();
       clearTimeout(busyTimer);
       busyTimer = setTimeout(refreshBusy, sec * 1000 + 30);
