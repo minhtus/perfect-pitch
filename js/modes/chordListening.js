@@ -47,8 +47,9 @@
     const targetMidis = function () { return target.notes ? target.notes.map(M.midi) : [M.midi(target)]; };
 
     // ----- playback lock -----
-    // While a broken chord is sounding, everything is disabled and auto-advance waits,
-    // so it never collides with the next sound.
+    // While the question is sounding as a broken chord, everything is disabled and
+    // auto-advance waits, so you hear it fully before answering. Any other sound (your
+    // answer, Hear correct / yours, Reference C) never locks: a new sound cuts it off.
     let busyUntil = 0, busyTimer, deferTimer;
     function isBusy() { return performance.now() < busyUntil; }
     // Everything you can press is disabled while sounding: play/reference, compare, answers, keys.
@@ -61,24 +62,26 @@
     }
     function afterPlayback(fn) { return setTimeout(fn, Math.max(0, busyUntil - performance.now())); }
 
-    // Only broken playback (notes one after another, ~1.5–3s) locks the controls; a single
-    // note or a block chord is instant, so it never blocks anything.
-    function sound(ms, opts) {
+    // lock: only for the question played as a broken chord (a single note or a block chord
+    // is instant, so it never blocks anything).
+    function sound(ms, opts, lock) {
       if (isBusy()) return;
+      if (ctx.audio.stop) ctx.audio.stop();
       const sec = ctx.audio.playNotes(ms, opts) || 0;
-      const locks = !!(opts && opts.arpeggio) && ms.length > 1;
+      const locks = !!lock && !!(opts && opts.arpeggio) && ms.length > 1;
       busyUntil = locks ? performance.now() + sec * 1000 : 0;
       refreshBusy();
       clearTimeout(busyTimer);
       busyTimer = setTimeout(refreshBusy, sec * 1000 + 30);
     }
 
-    function play(t) {
+    // question: true for the question itself (the only sound that locks).
+    function play(t, question) {
       const ms = t.notes ? t.notes.map(M.midi) : [M.midi(t)];
       sound(ms, ms.length > 1 ? {
         arpeggio: settings.playback !== 'block',
         thenBlock: settings.playback === 'both',
-      } : { duration: 1.8 });
+      } : { duration: 1.8 }, question);
     }
 
     function hideCompare() {
@@ -201,7 +204,7 @@
       // Always "play again" (its label never changes, so the layout doesn't shift);
       // moving on is the Next button / Enter.
       if (!started) { started = true; next(true); return; }
-      if (target) play(target); // ignored while still sounding
+      if (target) play(target, true); // ignored while still sounding
     }
 
     function next(autoplay) {
@@ -228,7 +231,7 @@
       board.draw(ctx.store.summary(MODE_ID).bestStreak);
       if (autoplay) { // wait for anything still sounding, then play the new question
         clearTimeout(deferTimer);
-        if (isBusy()) deferTimer = afterPlayback(function () { play(target); }); else play(target);
+        if (isBusy()) deferTimer = afterPlayback(function () { play(target, true); }); else play(target, true);
       }
       playedAt = performance.now();
     }
@@ -238,6 +241,7 @@
       if (locked || isBusy()) return;
       markQuality(q);
       const yours = M.buildChord(target.root, q, Math.min(target.inversion, M.QUALITIES[q].intervals.length - 1));
+      sound(yours.notes.map(M.midi), { duration: 1.2 }); // your pick sounds, like a note button
       finish(q === target.quality, yours, M.QUALITIES[q].label);
     }
 
@@ -249,13 +253,14 @@
       if (!ok) grid.mark(pc, q, 'bad');
       const yourRoot = C.noteForPc(pc, target.root.octave);
       const yours = M.buildChord(yourRoot, q, Math.min(target.inversion, M.QUALITIES[q].intervals.length - 1));
+      sound(yours.notes.map(M.midi), { duration: 1.2 }); // your pick sounds, like a note button
       finish(ok, yours, M.chordName(yours));
     }
 
     function answerNoteName(pc) {
       if (locked || exactKey() || isBusy()) return;
       const yours = C.noteForPc(pc, target.octave);
-      ctx.audio.playNote(M.midi(yours), { duration: 1 });
+      sound([M.midi(yours)], { duration: 1 });
       finish(pc === M.pitchClass(M.midi(target)), yours, root.UI.pcLabel(pc));
     }
 

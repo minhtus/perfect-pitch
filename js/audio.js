@@ -4,6 +4,7 @@
   'use strict';
   let ctx = null;
   let master = null;
+  let voices = []; // sounding notes, so a new sound can cut them off
 
   function ensure() {
     if (!ctx) {
@@ -30,6 +31,8 @@
     filter.frequency.exponentialRampToValueAtTime(Math.max(400, freq * 2), t + duration);
     filter.connect(out);
     out.connect(master);
+    const voice = { out: out, oscs: [] };
+    voices.push(voice);
 
     const peak = 0.28 * (velocity || 1);
     out.gain.setValueAtTime(0.0001, t);
@@ -48,11 +51,27 @@
       g.connect(filter);
       osc.start(t);
       osc.stop(t + duration + 0.05);
+      voice.oscs.push(osc);
     });
+    voice.oscs[0].onended = function () { voices = voices.filter(function (v) { return v !== voice; }); };
+  }
+
+  // Fade out everything still sounding (40ms, no click) and cancel notes not started yet.
+  function stop() {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    voices.forEach(function (v) {
+      v.out.gain.cancelScheduledValues(now);
+      v.out.gain.setValueAtTime(Math.max(0.0001, v.out.gain.value), now);
+      v.out.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+      v.oscs.forEach(function (o) { try { o.stop(now + 0.05); } catch (e) { /* not started yet */ } });
+    });
+    voices = [];
   }
 
   const Audio = {
     unlock: ensure,
+    stop: stop,
     playNotes: function (midis, opts) {
       const o = opts || {};
       if (!ensure()) return 0;
