@@ -52,7 +52,7 @@
 
   ctx.midi.on('on', function (m) { if (active && active.onMidiOn) active.onMidiOn(m); });
   ctx.midi.init(function (state, text) {
-    midiStatus.textContent = state === 'connected' ? '● Piano' : '○ No piano';
+    midiStatus.textContent = { connected: '● Piano', denied: '○ MIDI blocked', unsupported: '○ MIDI not supported' }[state] || '○ No piano';
     midiStatus.title = text;
     midiStatus.className = 'midi-status ' + state;
   });

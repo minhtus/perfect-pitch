@@ -28,17 +28,19 @@ On Windows: copy or clone this folder, then double-click `index.html`.
 
 1. Most digital pianos have a square **USB "to Host"** port. Connect it to the PC with a
    USB-A to USB-B cable (the printer-cable kind). Windows normally needs no driver.
-2. Open the app in Chrome or Edge and allow MIDI access if asked.
+2. Open the app in Chrome or Edge. The first time, the browser asks to allow MIDI devices: click **Allow**.
 3. The header changes from **○ No piano** to **● Piano**. Now just play the answers.
 
-If it stays "No piano": close other apps that use the piano (its companion app, a DAW,
+If it says **MIDI blocked**: click the icon left of the address bar, set MIDI devices to Allow, reload.
+If it says **MIDI not supported**: use Chrome or Edge (Firefox/Safari don't support it well).
+If it stays **No piano**: close other apps that use the piano (its companion app, a DAW,
 Synthesia, etc.), because on Windows only one app can hold the MIDI port at a time. Then
 unplug/replug and reload the page.
 
 ## Development
 
 ```
-npm test        # or: node --test test/*.test.js  (Node 18+, no dependencies)
+pnpm test       # or: node --test test/*.test.js  (Node 18+, no dependencies)
 ```
 
 Plain HTML/CSS/JS with no framework, build step or dependencies. Classic `<script>` tags
