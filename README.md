@@ -1,15 +1,15 @@
 # Perfect Pitch
 
-A free, no-account piano trainer that runs in the browser. Three exercises:
+A free, no-account piano trainer that runs in the browser. Four exercises:
 
 | Tab | What you do | Answer with |
 |-----|-------------|-------------|
-| **Read notes** | A note appears on the staff; name it | Note buttons (C, C♯/D♭, D … laid out like a piano), computer keys `C D E F G A B` (Shift + letter = ♯), on-screen piano, or your digital piano |
+| **Read notes** | A note appears on the staff; name it | Note buttons (one row: C, C♯/D♭, D …), computer keys `C D E F G A B` (Shift + letter = ♯), on-screen piano, or your digital piano |
 | **Read chords** | A chord appears on the staff; name it | **Chord name:** click the root in the row for its type (or row number, then letter); or play it on the keys / your piano in any octave. **Exact keys:** press exactly the notes shown |
 | **Hear notes** | A note plays; name it | Note buttons / keys, on-screen piano, or your piano. **Reference C** plays middle C to get your bearings |
 | **Hear chords** | A chord plays; identify it | **Chord type** (Major, Minor…), or **Exact chord**: one click on its name in the same chord-name grid as Read chords, or play it back on the keys / your piano |
 
-In both hearing tabs `Space` replays, and after a miss you can compare both sounds. While a broken chord is sounding (Play as: Broken), replay, Next and answering are disabled so sounds never collide.
+In both hearing tabs `Space` replays, and after a miss you can compare both sounds. While the question plays as a broken chord (Play as: Broken), replay and answering wait until it ends; any other sound cuts off the previous one, so sounds never collide.
 
 Each tab has the same kind of settings (Clef, Range, Answer by, ♯ and ♭, Chord types, Inversions,
 Play as). By ear, F♯ and G♭ count as the same answer.
@@ -52,9 +52,9 @@ Web Audio (sound), Web MIDI (digital piano), SVG (staff), localStorage (progress
 - `js/staff.js`: SVG staff rendering
 - `js/audio.js`: Web Audio piano-like synth
 - `js/input.js`: on-screen piano + Web MIDI
-- `js/options.js`: shared settings fields (Clef, Range, Answer by, Include ♯ and ♭, Chord types…) used by every tab
+- `js/options.js`: shared settings fields (Clef, Range, Answer by, ♯ and ♭, Chord types…) used by every tab
 - `js/modes/*.js`: the four exercises
-- `fonts/NotoMusic-music.woff2`: music symbols from [Noto Music](https://fonts.google.com/noto/specimen/Noto+Music) (SIL Open Font License 1.1)
+- `fonts/NotoMusic-music.woff2`: music symbols from [Noto Music](https://fonts.google.com/noto/specimen/Noto+Music) (SIL Open Font License 1.1, see `fonts/OFL.txt`)
 
 ## Later
 
