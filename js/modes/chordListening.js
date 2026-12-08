@@ -204,7 +204,7 @@
       const ok = exactKey() ? m === M.midi(target) : M.pitchClass(m) === M.pitchClass(M.midi(target));
       if (piano) piano.mark(m, ok ? 'good' : 'bad');
       const sp = C.noteForPc(M.pitchClass(m), Math.floor(m / 12) - 1);
-      finish(ok, sp, M.name(sp, exactKey()));
+      finish(ok, sp, M.name(sp, exactKey()), [m]);
     }
 
     function onPianoPress(m) {
@@ -218,7 +218,7 @@
     function checkSelected() {
       if (locked || mode() !== 'exact' || selectedKeys.size === 0) return;
       const played = Array.from(selectedKeys);
-      finish(M.matchesChord(played, target), { notes: played.map(function (m) { return C.noteForPc(M.pitchClass(m), Math.floor(m / 12) - 1); }) }, 'the keys you picked');
+      finish(M.matchesChord(played, target), { notes: played.map(function (m) { return C.noteForPc(M.pitchClass(m), Math.floor(m / 12) - 1); }) }, 'the keys you picked', played);
     }
 
     function onMidiOn(m) {
@@ -230,7 +230,7 @@
       settleTimer = setTimeout(function () {
         const held = Array.from(ctx.midi.held);
         if (held.length >= target.notes.length && !locked) {
-          finish(M.matchesChord(held, target), null, 'what you played');
+          finish(M.matchesChord(held, target), null, 'what you played', held);
         }
       }, SETTLE_MS);
     }
@@ -242,7 +242,7 @@
       });
     }
 
-    function finish(ok, yours, yourLabel) {
+    function finish(ok, yours, yourLabel, played) {
       locked = true;
       const ms = performance.now() - playedAt;
       const streak = board.answer(ok);
@@ -251,7 +251,17 @@
       const notes = target.notes || [target];
       const clef = M.step(notes[0]) < 26 ? 'bass' : 'treble';
       Staff.render(staffEl, { clef: clef, notes: notes, classes: notes.map(function () { return ok ? 'good' : 'bad'; }) });
-      if (piano) { piano.clear(); targetMidis().forEach(function (m) { piano.mark(m, 'good'); }); }
+      if (piano) {
+        // Keep wrong keys red, like Read notes: a note in the wrong octave (Exact key) or
+        // a key outside the chord; then show the right keys in green.
+        piano.clear();
+        const tm = targetMidis(), pcs = tm.map(M.pitchClass);
+        (played || []).forEach(function (m) {
+          const right = exactKey() ? tm.indexOf(m) >= 0 : pcs.indexOf(M.pitchClass(m)) >= 0;
+          piano.mark(m, right ? 'good' : 'bad');
+        });
+        tm.forEach(function (m) { piano.mark(m, 'good'); });
+      }
       if (ok) {
         feedbackEl.textContent = '✓ ' + describe(target);
         feedbackEl.className = 'feedback good';

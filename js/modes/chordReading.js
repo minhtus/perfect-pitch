@@ -140,7 +140,8 @@
 
     function checkSelected() {
       if (locked || selectedKeys.size === 0) return;
-      finish(judgeKeys(Array.from(selectedKeys)), null);
+      const played = Array.from(selectedKeys);
+      finish(judgeKeys(played), null, played);
     }
 
     function onMidiOn(m) {
@@ -149,11 +150,12 @@
       clearTimeout(settleTimer);
       settleTimer = setTimeout(function () {
         const held = Array.from(ctx.midi.held);
-        if (held.length >= current.chord.notes.length && !locked) finish(judgeKeys(held), null);
+        if (held.length >= current.chord.notes.length && !locked) finish(judgeKeys(held), null, held);
       }, SETTLE_MS);
     }
 
-    function finish(ok, given) {
+    // played: the keys pressed (piano answers), so wrong ones can stay red like in Read notes.
+    function finish(ok, given, played) {
       locked = true;
       const ms = performance.now() - shownAt;
       const streak = board.answer(ok);
@@ -162,8 +164,15 @@
       const cls = current.chord.notes.map(function () { return ok ? 'good' : 'bad'; });
       Staff.render(staffEl, { clef: current.clef, notes: current.chord.notes, classes: cls });
       piano.clear();
-      midis(current.chord).forEach(function (m) { piano.mark(m, 'good'); });
-      ctx.audio.playNotes(midis(current.chord));
+      const target = midis(current.chord);
+      const targetPcs = target.map(M.pitchClass);
+      (played || []).forEach(function (m) {
+        // Exact keys: right key = right octave. Chord name: any octave of a chord note is fine.
+        const right = byKey() ? target.indexOf(m) >= 0 : targetPcs.indexOf(M.pitchClass(m)) >= 0;
+        piano.mark(m, right ? 'good' : 'bad');
+      });
+      target.forEach(function (m) { piano.mark(m, 'good'); });
+      ctx.audio.playNotes(target);
       const answer = M.chordName(current.chord) + '  ·  ' + spelled(current.chord) +
         (current.chord.inversion ? '  ·  ' + M.INVERSION_LABELS[current.chord.inversion] : '');
       if (ok) {
