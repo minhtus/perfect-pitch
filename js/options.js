@@ -16,6 +16,16 @@
       return { key: 'range', label: 'Range', type: 'select', options: options };
     },
 
+    // The staff ranges shared by Read notes and Read chords.
+    staffRange: function () {
+      return Options.range([
+        ['beginner', 'Middle C position'],
+        ['staff', 'Staff'],
+        ['ledger', 'Staff + 2 ledger lines'],
+        ['wide', 'Staff + 4 ledger lines'],
+      ]);
+    },
+
     answerBy: function (options) {
       return { key: 'answerBy', label: 'Answer by', type: 'select', options: options };
     },

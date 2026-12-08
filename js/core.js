@@ -45,8 +45,6 @@
 
   // Keep chords inside a readable window on the staff.
   const CHORD_WINDOW = { treble: [26, 41], bass: [14, 30] };
-  // "Wider range": extra octave placements allowed if they fit here.
-  const WIDE_WINDOW = { treble: [24, 46], bass: [10, 35] };
 
   function fits(chord, win) {
     return M.step(chord.notes[0]) >= win[0] && M.step(chord.notes[chord.notes.length - 1]) <= win[1];
@@ -68,70 +66,36 @@
     return M.QUALITIES[quality].intervals.map(function (_, i) { return i; });
   }
 
+  // Chords use the same Range choices as single notes: a chord is in range when all of
+  // its notes fit in the range. "Middle C position" is too small for any chord, so there
+  // it means chords built on (rooted at) those five notes.
   function chordReadingItems(settings) {
     const roots = NATURAL_ROOTS.concat(settings.accidentals ? ACCIDENTAL_ROOTS : []);
     const clefs = settings.clef === 'both' ? ['treble', 'bass'] : [settings.clef];
+    const range = NOTE_RANGES.treble[settings.range] ? settings.range : 'ledger';
     const items = [];
     clefs.forEach(function (clef) {
+      const win = NOTE_RANGES[clef][range];
       settings.qualities.forEach(function (q) {
         inversionsFor(q, settings.inversions).forEach(function (inv) {
           roots.forEach(function (r) {
-            const base = placeChord(r[0], r[1], q, inv, clef);
-            if (M.maxAbsAccidental(base) > 1) return; // no double sharps/flats
-            const shifts = settings.range === 'wide' ? [-1, 0, 1] : [0];
-            shifts.forEach(function (d) {
-              const chord = d === 0 ? base
-                : M.buildChord(M.note(base.root.letter, base.root.acc, base.root.octave + d), q, inv);
-              if (d !== 0 && !fits(chord, WIDE_WINDOW[clef])) return;
+            for (let octave = 0; octave <= 8; octave++) {
+              const root = M.note(r[0], r[1], octave);
+              const rootStep = M.step(root);
+              const ok = range === 'beginner'
+                ? rootStep >= win[0] && rootStep <= win[1]
+                : true;
+              if (!ok) continue;
+              const chord = M.buildChord(root, q, inv);
+              if (range !== 'beginner' && !fits(chord, win)) continue;
+              if (M.maxAbsAccidental(chord) > 1) continue; // no double sharps/flats
               items.push({ key: clef + ':' + M.chordKey(chord) + '/o' + chord.root.octave, clef, chord });
-            });
+            }
           });
         });
       });
     });
     return items;
-  }
-
-  function shuffle(arr, rng) {
-    const r = rng || Math.random;
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(r() * (i + 1));
-      const t = a[i]; a[i] = a[j]; a[j] = t;
-    }
-    return a;
-  }
-
-  // Multiple-choice chord names: the answer plus close distractors
-  // (same root/other type first, then neighbouring roots/same type, then anything).
-  function chordChoices(item, items, count, rng) {
-    const target = item.chord;
-    const correct = M.chordName(target);
-    const seen = {};
-    seen[correct] = true;
-    const cands = [];
-    items.forEach(function (i) {
-      const name = M.chordName(i.chord);
-      if (seen[name]) return;
-      seen[name] = true;
-      cands.push(i.chord);
-    });
-    const sameRoot = function (c) { return c.root.letter === target.root.letter && c.root.acc === target.root.acc; };
-    const letterDist = function (c) {
-      const d = Math.abs(M.letterIndex(c.root.letter) - M.letterIndex(target.root.letter));
-      return Math.min(d, 7 - d);
-    };
-    const tier1 = shuffle(cands.filter(sameRoot), rng);
-    const tier2 = shuffle(cands.filter(function (c) {
-      return !sameRoot(c) && c.quality === target.quality && letterDist(c) <= 2;
-    }), rng);
-    const tier3 = shuffle(cands.filter(function (c) { return tier1.indexOf(c) < 0 && tier2.indexOf(c) < 0; }), rng);
-    const wanted = Math.min(count, cands.length + 1) - 1;
-    const picks = tier1.slice(0, Math.min(2, tier1.length, wanted));
-    [tier2, tier3, tier1].forEach(function (tier) {
-      tier.forEach(function (c) { if (picks.length < wanted && picks.indexOf(c) < 0) picks.push(c); });
-    });
-    return shuffle([correct].concat(picks.map(M.chordName)), rng);
   }
 
   // ---------- Hearing single notes ----------
@@ -298,7 +262,7 @@
   }
 
   const api = {
-    NOTE_RANGES, noteItems, chordReadingItems, chordChoices, listeningItems, hearNoteItems, noteForPc, randomListeningChord, placeChord,
+    NOTE_RANGES, noteItems, chordReadingItems, listeningItems, hearNoteItems, noteForPc, randomListeningChord, placeChord,
     itemWeight, pickWeighted, createStore, memoryStorage,
   };
 

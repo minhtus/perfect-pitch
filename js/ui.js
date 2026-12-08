@@ -19,6 +19,15 @@
     return e;
   }
 
+  // Which multi-select dropdown is open, so it survives the tab re-rendering after a change.
+  let openMulti = null;
+  document.addEventListener('pointerdown', function (e) {
+    if (openMulti && !(e.target.closest && e.target.closest('.multi-dd'))) {
+      openMulti = null;
+      document.querySelectorAll('.multi-dd[open]').forEach(function (d) { d.open = false; });
+    }
+  });
+
   // fields: [{ key, label, type: 'select'|'check'|'multi', options: [[value, label]] }]
   function settingsForm(fields, values, onChange) {
     const form = h('form', { class: 'settings', onsubmit: function (e) { e.preventDefault(); } });
@@ -39,7 +48,15 @@
         });
         form.appendChild(h('label', { class: 'field check' }, [cb, h('span', { text: f.label })]));
       } else if (f.type === 'multi') {
-        const group = h('fieldset', { class: 'field multi' }, [h('legend', { text: f.label })]);
+        // Compact dropdown: the summary lists what's picked; it opens a checklist.
+        const summaryText = function () {
+          return f.options.filter(function (o) { return values[f.key].indexOf(o[0]) >= 0; })
+            .map(function (o) { return o[1]; }).join(', ');
+        };
+        const dd = h('details', { class: 'multi-dd', open: openMulti === f.key }, [
+          h('summary', {}, [h('span', { class: 'multi-value', text: summaryText() })]),
+        ]);
+        const menu = h('div', { class: 'multi-menu' });
         f.options.forEach(function (o) {
           const cb = h('input', {
             type: 'checkbox', checked: values[f.key].indexOf(o[0]) >= 0,
@@ -49,12 +66,15 @@
               });
               if (!set.length) { cb.checked = true; return; } // keep at least one
               values[f.key] = set;
+              openMulti = f.key; // stay open while the tab re-renders
               onChange(values);
             },
           });
-          group.appendChild(h('label', { class: 'chip' }, [cb, h('span', { text: o[1] })]));
+          menu.appendChild(h('label', { class: 'multi-opt' }, [cb, h('span', { text: o[1] })]));
         });
-        form.appendChild(group);
+        dd.appendChild(menu);
+        dd.addEventListener('toggle', function () { openMulti = dd.open ? f.key : null; });
+        form.appendChild(h('div', { class: 'field multi' }, [h('span', { text: f.label }), dd]));
       }
     });
     return form;
@@ -94,7 +114,10 @@
     }
     return {
       el: grid,
-      reset: function () {},
+      reset: function () {
+        Object.keys(buttons).forEach(function (k) { buttons[k].classList.remove('on', 'good', 'bad'); });
+      },
+      mark: function (pc, cls) { if (buttons[pc]) buttons[pc].classList.add(cls); },
       select: function (pc) {
         Object.keys(buttons).forEach(function (k) { buttons[k].classList.toggle('on', Number(k) === pc); });
       },

@@ -4,17 +4,10 @@
   const M = root.Music, C = root.Core, h = root.UI.h;
 
   const DEFAULTS = { clef: 'treble', range: 'beginner', accidentals: false, answerBy: 'name' };
-  const RANGE_OPTIONS = [
-    ['beginner', 'Middle C position'],
-    ['staff', 'Staff'],
-    ['ledger', 'Staff + 2 ledger lines'],
-    ['wide', 'Staff + 4 ledger lines'],
-  ];
-
   const O = root.Options;
   const FIELDS = [
     O.clef(),
-    O.range(RANGE_OPTIONS),
+    O.staffRange(),
     O.answerBy([['name', 'Note name'], ['key', 'Exact key']]),
     O.accidentals(),
   ];

@@ -111,21 +111,38 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--surface);
   color: var(--text);
 }
-.field.multi { border: 0; padding: 0; margin: 0; min-width: 0; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
-.field.check { min-width: 0; }
-.field.multi legend { float: left; margin-right: 6px; padding: 0; }
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px 3px 6px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
+/* Multi-select dropdown (e.g. Chord types) */
+.field.multi { position: relative; min-width: 0; }
+.multi-dd summary {
+  list-style: none;
   cursor: pointer;
+  padding: 4px 26px 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
 }
-.chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-.chip input { margin: 0; accent-color: var(--accent); }
+.multi-dd summary::-webkit-details-marker { display: none; }
+.multi-dd summary::after { content: '▾'; position: absolute; right: 8px; color: var(--muted); }
+.multi-dd[open] summary { border-color: var(--accent); }
+.multi-menu {
+  position: absolute;
+  z-index: 10;
+  margin-top: 4px;
+  min-width: 200px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.multi-opt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.multi-opt:hover { background: var(--bg); }
+.multi-opt input { margin: 0; accent-color: var(--accent); }
 
 /* ---------- Scoreboard / feedback ---------- */
 .scoreboard { display: flex; gap: 16px; font-size: 14px; justify-content: center; color: var(--text); }
@@ -193,6 +210,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .note-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .note-btn.black.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.note-btn.good, .note-btn.black.good { background: var(--good); border-color: var(--good); color: #fff; }
+.note-btn.bad, .note-btn.black.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+/* Read chords "Chord name": one piano-shaped row of root buttons per chord type */
+.chord-grid { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.chord-row { display: grid; grid-template-columns: 96px 1fr; align-items: end; gap: 8px; }
+.chord-row-label { font-weight: 600; font-size: 14px; text-align: right; padding-bottom: 12px; color: var(--muted); }
+.chord-row.pending .chord-row-label { color: var(--accent); }
+.chord-row .note-buttons { margin: 0; }
+@media (max-width: 520px) {
+  .chord-row { grid-template-columns: 1fr; }
+  .chord-row-label { text-align: left; padding: 0; }
+}
 .quality-btn { display: inline-flex; align-items: center; gap: 8px; }
 .quality-btn.good { background: var(--good-soft); border-color: var(--good); color: var(--good); }
 .quality-btn.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }

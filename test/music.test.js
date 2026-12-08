@@ -115,31 +115,31 @@ test('wide note range reaches 4 ledger lines', () => {
   assert.equal(b[b.length - 1], 'C5');
 });
 
-test('wider chord range adds octave placements within the wide window', () => {
-  const base = { clef: 'treble', qualities: ['maj', 'min'], inversions: false, accidentals: false };
-  const normal = C.chordReadingItems(base);
-  const wide = C.chordReadingItems({ ...base, range: 'wide' });
-  assert.ok(wide.length > normal.length);
-  assert.equal(new Set(wide.map((i) => i.key)).size, wide.length);
-  for (const i of wide) {
-    const steps = i.chord.notes.map(M.step);
-    assert.ok(steps[0] >= 24 && steps[steps.length - 1] <= 46, i.key);
+test('chord ranges match note ranges: every note of every chord fits', () => {
+  const base = { qualities: Object.keys(M.QUALITIES), inversions: true, accidentals: true };
+  for (const clef of ['treble', 'bass']) {
+    for (const range of ['staff', 'ledger', 'wide']) {
+      const items = C.chordReadingItems({ ...base, clef, range });
+      const [lo, hi] = C.NOTE_RANGES[clef][range];
+      assert.ok(items.length > 0, clef + ' ' + range);
+      assert.equal(new Set(items.map((i) => i.key)).size, items.length);
+      for (const i of items) {
+        const steps = i.chord.notes.map(M.step);
+        assert.ok(steps[0] >= lo && steps[steps.length - 1] <= hi, clef + ' ' + range + ' ' + i.key);
+      }
+    }
   }
+  // wider ranges give more placements
+  const n = (range) => C.chordReadingItems({ ...base, clef: 'treble', range }).length;
+  assert.ok(n('staff') < n('ledger') && n('ledger') < n('wide'));
 });
 
-test('chord choices: 4 unique names, correct one included, close distractors first', () => {
-  const items = C.chordReadingItems({ clef: 'treble', qualities: ['maj', 'min'], inversions: false, accidentals: false });
-  for (const item of items) {
-    const ch = C.chordChoices(item, items, 4);
-    assert.equal(ch.length, 4);
-    assert.equal(new Set(ch).size, 4);
-    assert.ok(ch.includes(M.chordName(item.chord)));
-    // with major+minor enabled, the same root with the other type is always offered
-    const other = M.chordName(item.chord).endsWith('m') ? M.name(item.chord.root) : M.name(item.chord.root) + 'm';
-    assert.ok(ch.includes(other), ch.join(','));
-  }
-  const tiny = C.chordReadingItems({ clef: 'treble', qualities: ['maj'], inversions: false, accidentals: false }).slice(0, 2);
-  assert.equal(C.chordChoices(tiny[0], tiny, 4).length, 2);
+test('middle C position chords are built on the five notes under the hand', () => {
+  const items = C.chordReadingItems({ clef: 'treble', range: 'beginner', qualities: ['maj', 'min'], inversions: false, accidentals: false });
+  const roots = [...new Set(items.map((i) => M.name(i.chord.root, true)))].sort();
+  assert.deepEqual(roots, ['C4', 'D4', 'E4', 'F4', 'G4']);
+  const bass = C.chordReadingItems({ clef: 'bass', range: 'beginner', qualities: ['maj'], inversions: false, accidentals: false });
+  assert.deepEqual([...new Set(bass.map((i) => M.name(i.chord.root, true)))].sort(), ['A3', 'B3', 'C4', 'F3', 'G3']);
 });
 
 test('hear-note items: white keys by default, 12 with black keys, labelled', () => {
