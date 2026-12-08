@@ -249,12 +249,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .play-btn, .primary-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
 .play-btn { font-size: 18px; padding: 10px 24px; }
-/* Hearing tabs: all action buttons in one row under the result. Buttons that only apply
-   after a miss are invisible (but keep their place) until then. */
-.actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; margin-bottom: 14px; }
+/* Hearing tabs: one centred toolbar, [play group] | [result group]. Each group wraps as a
+   unit, so a narrow screen shows two centred lines, the same every time. */
+.actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 24px; margin-bottom: 14px; }
+.action-group { display: flex; gap: 6px; align-items: center; }
 .actions .play-btn { font-size: 16px; padding: 8px 18px; }
 .actions button { min-height: 40px; white-space: nowrap; }
-.actions .ghost { visibility: hidden; }
 
 /* ---------- Piano ---------- */
 /* The keyboard breaks out of the 760px column and uses the screen width (up to 1400px). */
