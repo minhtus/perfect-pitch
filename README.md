@@ -1,6 +1,8 @@
 # Perfect Pitch
 
-A free, no-account piano trainer that runs in the browser. Four exercises:
+A free, no-account piano trainer that runs in the browser: **https://minhtus.github.io/perfect-pitch/**
+
+Four exercises:
 
 | Tab | What you do | Answer with |
 |-----|-------------|-------------|
@@ -20,9 +22,8 @@ Items you miss or answer slowly come up more often. Progress is saved in your br
 
 ## Run it
 
-No install, no build. Open `index.html` in **Chrome or Edge** (double-click it).
-
-On Windows: copy or clone this folder, then double-click `index.html`.
+Use the site above in **Chrome or Edge**. Or run it offline with no install and no build:
+clone or download this repo and double-click `src/index.html`.
 
 ## Connecting your digital piano (MIDI)
 
@@ -40,12 +41,20 @@ unplug/replug and reload the page.
 ## Development
 
 ```
-pnpm test       # or: node --test test/*.test.js  (Node 18+, no dependencies)
+pnpm install
+pnpm test       # unit tests (node --test)
+pnpm build      # src/ → dist/: scripts joined + minified, CSS minified, hashed file names
 ```
+
+Every push to `main` runs `.github/workflows/pages.yml`: install, test, build, then publish
+`dist/` to GitHub Pages. The workflow only knows `pnpm test` and `pnpm build`, so a move to
+another language (TypeScript, a compiled language to WebAssembly…) only changes `scripts/build.mjs`.
 
 Plain HTML/CSS/JS with no framework, build step or dependencies. Classic `<script>` tags
 (not ES modules) so it works when opened straight from `file://`. Browser APIs used:
 Web Audio (sound), Web MIDI (digital piano), SVG (staff), localStorage (progress). Layout:
+
+Source lives in `src/`:
 
 - `js/music.js`: note/chord spelling, MIDI numbers, staff positions
 - `js/core.js`: exercise item lists, adaptive picking, saved stats/settings

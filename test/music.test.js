@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const M = require('../js/music.js');
-const C = require('../js/core.js');
+const M = require('../src/js/music.js');
+const C = require('../src/js/core.js');
 
 const names = (chord) => chord.notes.map((n) => M.name(n, true));
 
