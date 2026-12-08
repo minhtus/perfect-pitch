@@ -13,7 +13,7 @@
 
   function rangeText(clef, range) {
     const r = C.NOTE_RANGES[clef][range];
-    return M.name(M.fromStep(r[0]), true) + '–' + M.name(M.fromStep(r[1]), true);
+    return root.Options.span(r[0], r[1]);
   }
 
   // Option labels show the real notes for the chosen clef, e.g. "Around middle C (C4–G4)".
@@ -26,12 +26,12 @@
     });
   }
 
+  const O = root.Options;
   const FIELDS = [
-    { key: 'clef', label: 'Clef', type: 'select', options: [['treble', 'Treble'], ['bass', 'Bass'], ['both', 'Both']] },
-    { key: 'range', label: 'Notes', type: 'select', options: rangeOptions },
-    { key: 'answerBy', label: 'Answer by', type: 'select', options: [
-      ['name', 'Note name (C D E…)'], ['key', 'Exact key on the piano (right octave)']] },
-    { key: 'accidentals', label: 'Include ♯ and ♭', type: 'check' },
+    O.clef(),
+    O.range(rangeOptions),
+    O.answerBy([['name', 'Note name (C D E…)'], ['key', 'Exact key on the piano (right octave)']]),
+    O.accidentals(),
   ];
 
   function create(ctx) {
@@ -43,9 +43,7 @@
 
     function mount(container) {
       settings = ctx.store.getSettings('note', DEFAULTS);
-      if (settings.exactOctave !== undefined) { // older saved setting
-        delete settings.exactOctave;
-      }
+      O.migrate(settings, { exactOctave: ['answerBy', function () { return 'name'; }] });
       stats = root.UI.statsPanel(ctx.store, 'note');
       staffEl = h('div', { class: 'staff-wrap' });
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });
@@ -108,7 +106,7 @@
       piano.mark(m, ok ? 'good' : 'bad');
       let given = null;
       if (!ok && byKey()) {
-        const pcName = C.hearNoteItems({ blackKeys: true })[M.pitchClass(m)].label;
+        const pcName = C.hearNoteItems({ accidentals: true })[M.pitchClass(m)].label;
         given = 'you pressed ' + pcName + (Math.floor(m / 12) - 1);
       }
       finish(ok, given);

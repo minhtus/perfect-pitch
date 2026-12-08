@@ -67,7 +67,7 @@ test('note items: ranges and accidental filtering', () => {
 
 test('chord reading items stay in window and avoid double accidentals', () => {
   const items = C.chordReadingItems({
-    clef: 'both', qualities: Object.keys(M.QUALITIES), inversions: true, accidentalRoots: true,
+    clef: 'both', qualities: Object.keys(M.QUALITIES), inversions: true, accidentals: true,
   });
   assert.ok(items.length > 100);
   assert.equal(new Set(items.map((i) => i.key)).size, items.length);
@@ -116,9 +116,9 @@ test('wide note range reaches 4 ledger lines', () => {
 });
 
 test('wider chord range adds octave placements within the wide window', () => {
-  const base = { clef: 'treble', qualities: ['maj', 'min'], inversions: false, accidentalRoots: false };
+  const base = { clef: 'treble', qualities: ['maj', 'min'], inversions: false, accidentals: false };
   const normal = C.chordReadingItems(base);
-  const wide = C.chordReadingItems({ ...base, wide: true });
+  const wide = C.chordReadingItems({ ...base, range: 'wide' });
   assert.ok(wide.length > normal.length);
   assert.equal(new Set(wide.map((i) => i.key)).size, wide.length);
   for (const i of wide) {
@@ -128,7 +128,7 @@ test('wider chord range adds octave placements within the wide window', () => {
 });
 
 test('chord choices: 4 unique names, correct one included, close distractors first', () => {
-  const items = C.chordReadingItems({ clef: 'treble', qualities: ['maj', 'min'], inversions: false, accidentalRoots: false });
+  const items = C.chordReadingItems({ clef: 'treble', qualities: ['maj', 'min'], inversions: false, accidentals: false });
   for (const item of items) {
     const ch = C.chordChoices(item, items, 4);
     assert.equal(ch.length, 4);
@@ -138,13 +138,13 @@ test('chord choices: 4 unique names, correct one included, close distractors fir
     const other = M.chordName(item.chord).endsWith('m') ? M.name(item.chord.root) : M.name(item.chord.root) + 'm';
     assert.ok(ch.includes(other), ch.join(','));
   }
-  const tiny = C.chordReadingItems({ clef: 'treble', qualities: ['maj'], inversions: false, accidentalRoots: false }).slice(0, 2);
+  const tiny = C.chordReadingItems({ clef: 'treble', qualities: ['maj'], inversions: false, accidentals: false }).slice(0, 2);
   assert.equal(C.chordChoices(tiny[0], tiny, 4).length, 2);
 });
 
 test('hear-note items: white keys by default, 12 with black keys, labelled', () => {
-  assert.equal(C.hearNoteItems({ blackKeys: false }).length, 7);
-  const all = C.hearNoteItems({ blackKeys: true });
+  assert.equal(C.hearNoteItems({ accidentals: false }).length, 7);
+  const all = C.hearNoteItems({ accidentals: true });
   assert.equal(all.length, 12);
   assert.equal(all[1].label, 'C♯/D♭');
   assert.equal(all[0].label, 'C');

@@ -3,25 +3,44 @@
   'use strict';
   const M = root.Music, C = root.Core, h = root.UI.h;
 
-  const QUALITY_OPTIONS = Object.keys(M.QUALITIES).map(function (q) { return [q, M.QUALITIES[q].label]; });
+  const O = root.Options;
   const DEFAULTS = {
-    clef: 'treble', qualities: ['maj', 'min'], inversions: false, accidentalRoots: false,
-    answerStyle: 'choices', wide: false,
+    clef: 'treble', range: 'normal', answerBy: 'choices', qualities: ['maj', 'min'], inversions: false, accidentals: false,
   };
   const CHOICES = 4;
+
+  // "Normal (C4–A5)": the lowest and highest note any chord can use with these settings.
+  function chordSpan(values, clef, range) {
+    const items = C.chordReadingItems(Object.assign({}, values, { clef: clef, range: range }));
+    let lo = Infinity, hi = -Infinity;
+    items.forEach(function (i) {
+      lo = Math.min(lo, M.step(i.chord.notes[0]));
+      hi = Math.max(hi, M.step(i.chord.notes[i.chord.notes.length - 1]));
+    });
+    return O.span(lo, hi);
+  }
+  function rangeOptions(values) {
+    return [['normal', 'Normal'], ['wide', 'Wide, also an octave up/down']].map(function (o) {
+      const sp = values.clef === 'both'
+        ? 'treble ' + chordSpan(values, 'treble', o[0]) + ', bass ' + chordSpan(values, 'bass', o[0])
+        : chordSpan(values, values.clef, o[0]);
+      return [o[0], o[1] + ' (' + sp + ')'];
+    });
+  }
+
   const FIELDS = [
-    { key: 'clef', label: 'Clef', type: 'select', options: [['treble', 'Treble'], ['bass', 'Bass'], ['both', 'Both']] },
-    { key: 'answerStyle', label: 'Answer by', type: 'select', options: [
-      ['choices', 'Picking the chord name'], ['build', 'Root, then type (harder)']] },
-    { key: 'wide', label: 'Wider range', type: 'check' },
-    { key: 'qualities', label: 'Chord types', type: 'multi', options: QUALITY_OPTIONS },
-    { key: 'inversions', label: 'Include inversions', type: 'check' },
-    { key: 'accidentalRoots', label: 'Roots with ♯/♭ (B♭, E♭, A♭, D♭, F♯)', type: 'check' },
+    O.clef(),
+    O.range(rangeOptions),
+    O.answerBy([['choices', 'Picking the chord name'], ['build', 'Root, then type (harder)']]),
+    O.chordTypes(),
+    O.inversions(),
+    O.accidentals(),
   ];
   const SETTLE_MS = 150; // wait for all keys of a chord played on a real piano
 
   function create(ctx) {
-    let settings, items, current, lastKey, shownAt, locked, picker, piano, board, stats;
+    let settings, items, current, lastKey, shownAt, locked, picker, piano, stats;
+    const board = root.UI.scoreboard(); // survives settings changes, so the session score is kept
     let staffEl, feedbackEl, qualityRow, choiceRow, choices, hintEl, checkBtn, root_, selectedKeys, settleTimer, timer;
 
     function midis(chord) { return chord.notes.map(M.midi); }
@@ -31,8 +50,11 @@
     }
 
     function mount(container) {
-      settings = ctx.store.getSettings('chord', DEFAULTS);
-      board = root.UI.scoreboard();
+      settings = O.migrate(ctx.store.getSettings('chord', DEFAULTS), {
+        answerStyle: ['answerBy'],
+        wide: ['range', function (v) { return v ? 'wide' : 'normal'; }],
+        accidentalRoots: ['accidentals'],
+      });
       stats = root.UI.statsPanel(ctx.store, 'chord');
       staffEl = h('div', { class: 'staff-wrap' });
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });
@@ -42,7 +64,7 @@
       hintEl = h('p', { class: 'hint' });
 
       container.replaceChildren(
-        root.UI.settingsForm(FIELDS, settings, function (s) { ctx.store.setSettings('chord', s); rebuild(answers, pianoEl); }),
+        root.UI.settingsForm(FIELDS, settings, function (s) { ctx.store.setSettings('chord', s); mount(container); }), // labels depend on other settings
         h('div', { class: 'card' }, [board.el, staffEl, feedbackEl, answers]),
         hintEl,
         pianoEl,
@@ -71,7 +93,7 @@
         }, [h('span', { class: 'kbd', text: String(i + 1) }), M.QUALITIES[q].label]);
       }));
       choiceRow = h('div', { class: 'quality-row choice-row' });
-      if (settings.answerStyle === 'build') {
+      if (settings.answerBy === 'build') {
         answers.replaceChildren(picker.el, qualityRow);
         hintEl.textContent = 'Pick the root, then the chord type (computer keys: the letter, then the number on the type button). Or click the keys below and press Check, or play it on your piano.';
       } else {
@@ -98,7 +120,7 @@
       piano.clear();
       picker.reset();
       picker.select(null);
-      if (settings.answerStyle !== 'build') {
+      if (settings.answerBy !== 'build') {
         const sameClef = items.filter(function (i) { return i.clef === current.clef; });
         choices = C.chordChoices(current, sameClef, CHOICES);
         choiceRow.replaceChildren.apply(choiceRow, choices.map(function (name, i) {
@@ -191,7 +213,7 @@
         if (locked) return false;
         const n = parseInt(e.key, 10);
         if (e.key === 'Enter') { checkSelected(); return true; }
-        if (settings.answerStyle !== 'build') {
+        if (settings.answerBy !== 'build') {
           if (n >= 1 && n <= choices.length) { answerChoice(choices[n - 1]); return true; }
           return false;
         }

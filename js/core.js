@@ -69,7 +69,7 @@
   }
 
   function chordReadingItems(settings) {
-    const roots = NATURAL_ROOTS.concat(settings.accidentalRoots ? ACCIDENTAL_ROOTS : []);
+    const roots = NATURAL_ROOTS.concat(settings.accidentals ? ACCIDENTAL_ROOTS : []);
     const clefs = settings.clef === 'both' ? ['treble', 'bass'] : [settings.clef];
     const items = [];
     clefs.forEach(function (clef) {
@@ -78,7 +78,7 @@
           roots.forEach(function (r) {
             const base = placeChord(r[0], r[1], q, inv, clef);
             if (M.maxAbsAccidental(base) > 1) return; // no double sharps/flats
-            const shifts = settings.wide ? [-1, 0, 1] : [0];
+            const shifts = settings.range === 'wide' ? [-1, 0, 1] : [0];
             shifts.forEach(function (d) {
               const chord = d === 0 ? base
                 : M.buildChord(M.note(base.root.letter, base.root.acc, base.root.octave + d), q, inv);
@@ -140,7 +140,7 @@
   const ALT_SPELLING = { 1: 'D♭', 3: 'D♯', 6: 'G♭', 8: 'G♯', 10: 'A♯' };
 
   function hearNoteItems(settings) {
-    const pcs = settings.blackKeys ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : WHITE_PCS;
+    const pcs = settings.accidentals ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : WHITE_PCS;
     return pcs.map(function (pc) {
       const sp = PC_SPELLING[pc];
       const name = M.name(M.note(sp[0], sp[1], 4)) + (ALT_SPELLING[pc] ? '/' + ALT_SPELLING[pc] : '');

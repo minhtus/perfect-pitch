@@ -52,7 +52,8 @@ Web Audio (sound), Web MIDI (digital piano), SVG (staff), localStorage (progress
 - `js/staff.js`: SVG staff rendering
 - `js/audio.js`: Web Audio piano-like synth
 - `js/input.js`: on-screen piano + Web MIDI
-- `js/modes/*.js`: the three exercises
+- `js/options.js`: shared settings fields (Clef, Range, Answer by, Include ♯ and ♭, Chord types…) used by every tab
+- `js/modes/*.js`: the four exercises
 - `fonts/NotoMusic-music.woff2`: music symbols from [Noto Music](https://fonts.google.com/noto/specimen/Noto+Music) (SIL Open Font License 1.1)
 
 ## Later

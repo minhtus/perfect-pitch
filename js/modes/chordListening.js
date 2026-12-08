@@ -7,32 +7,41 @@
   'use strict';
   const M = root.Music, C = root.Core, h = root.UI.h;
 
-  const QUALITY_OPTIONS = Object.keys(M.QUALITIES).map(function (q) { return [q, M.QUALITIES[q].label]; });
-  const DEFAULTS = {
-    what: 'chords', answer: 'type', qualities: ['maj', 'min'], inversions: false, playback: 'block',
-    blackKeys: false, wideRange: false,
-  };
+  const O = root.Options;
   const isNotes = function (v) { return v.what === 'notes'; };
-  const isChords = function (v) { return v.what === 'chords'; };
-  const FIELDS = [
-    { key: 'answer', label: 'Answer', type: 'select', when: isChords, options: [
-      ['type', 'Chord type only (major, minor…)'], ['exact', 'Exact chord (root + type)']] },
-    { key: 'qualities', label: 'Chord types', type: 'multi', when: isChords, options: QUALITY_OPTIONS },
-    { key: 'playback', label: 'Play as', type: 'select', when: isChords, options: [
-      ['block', 'Block (all at once)'], ['arpeggio', 'Broken (one by one)'], ['both', 'Broken, then block']] },
-    { key: 'inversions', label: 'Include inversions', type: 'check', when: isChords },
-    { key: 'blackKeys', label: 'Include black keys (♯/♭)', type: 'check', when: isNotes },
-    { key: 'wideRange', label: 'Wide range (3 octaves)', type: 'check', when: isNotes },
-  ];
+  const SETUP = {
+    notes: {
+      defaults: { range: 'middle', answerBy: 'name', accidentals: false },
+      fields: [
+        O.range([['middle', 'Around middle C (C4–B4)'], ['wide', 'Wide, 3 octaves (C3–B5)']]),
+        O.answerBy([['name', 'Note name (any octave)'], ['key', 'Exact key on the piano (right octave)']]),
+        O.accidentals(),
+      ],
+      renames: { blackKeys: ['accidentals'], wideRange: ['range', function (v) { return v ? 'wide' : 'middle'; }] },
+    },
+    chords: {
+      defaults: { answerBy: 'type', qualities: ['maj', 'min'], inversions: false, playback: 'block' },
+      fields: [
+        O.answerBy([['type', 'Chord type only (major, minor…)'], ['exact', 'Exact chord (root + type)']]),
+        O.chordTypes(),
+        O.inversions(),
+        O.playback(),
+      ],
+      renames: { answer: ['answerBy'] },
+    },
+  };
   const SETTLE_MS = 150;
   const PIANO_LOW = 48, PIANO_HIGH = 83; // C3 – B5
 
   function create(ctx, MODE_ID, WHAT) {
-    let settings, items, current, target, lastKey, playedAt, locked, board, stats, picker, piano;
+    let settings, items, current, target, lastKey, playedAt, locked, stats, picker, piano;
+    const board = root.UI.scoreboard(); // survives settings changes, so the session score is kept
+    const setup = SETUP[WHAT];
     let staffEl, feedbackEl, answersEl, playBtn, compareEl, hintEl, checkWrap, qualityRow, root_;
     let selectedKeys = new Set(), settleTimer, timer, started = false, container_;
 
-    const mode = function () { return isNotes(settings) ? 'notes' : settings.answer === 'exact' ? 'exact' : 'type'; };
+    const mode = function () { return isNotes(settings) ? 'notes' : settings.answerBy === 'exact' ? 'exact' : 'type'; };
+    const exactKey = function () { return isNotes(settings) && settings.answerBy === 'key'; };
     const targetMidis = function () { return target.notes ? target.notes.map(M.midi) : [M.midi(target)]; };
 
     function play(t) {
@@ -43,7 +52,7 @@
       } : { duration: 1.8 });
     }
     function describe(t) {
-      if (!t.notes) return C.hearNoteItems({ blackKeys: true })[M.pitchClass(M.midi(t))].label + ' (' + M.name(t, true) + ')';
+      if (!t.notes) return C.hearNoteItems({ accidentals: true })[M.pitchClass(M.midi(t))].label + ' (' + M.name(t, true) + ')';
       return M.chordName(t) + ' · ' + M.QUALITIES[t.quality].label + (t.inversion ? ' · ' + M.INVERSION_LABELS[t.inversion] : '');
     }
     function label(item) {
@@ -54,9 +63,8 @@
 
     function mount(container) {
       container_ = container;
-      settings = ctx.store.getSettings(MODE_ID, DEFAULTS);
+      settings = O.migrate(ctx.store.getSettings(MODE_ID, setup.defaults), setup.renames);
       settings.what = WHAT;
-      board = root.UI.scoreboard();
       stats = root.UI.statsPanel(ctx.store, MODE_ID);
       staffEl = h('div', { class: 'staff-wrap listen-staff' });
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });
@@ -73,7 +81,7 @@
       const usesPiano = mode() !== 'type';
 
       container.replaceChildren(
-        root.UI.settingsForm(FIELDS, settings, function (s) {
+        root.UI.settingsForm(setup.fields, settings, function (s) {
           ctx.store.setSettings(MODE_ID, s);
           mount(container_); // fields shown depend on the settings
         }),
@@ -110,9 +118,11 @@
         answersEl.replaceChildren(picker.el, qualityRow);
         hintEl.textContent = 'Pick the root, then the type. Or find the chord on the keys below and press Check, or play it on your piano. Space = play again.';
       } else {
-        picker = root.UI.letterPicker({ accidentals: settings.blackKeys, onLetter: answerNoteName });
-        answersEl.replaceChildren(picker.el);
-        hintEl.textContent = 'Name the note (C D E F G A B keys, [ ♭ ] ♯) or find it on the keys below / your piano. Space = play again.';
+        picker = root.UI.letterPicker({ accidentals: settings.accidentals, onLetter: answerNoteName });
+        answersEl.replaceChildren(exactKey() ? '' : picker.el);
+        hintEl.textContent = exactKey()
+          ? 'Press the exact key you heard, in the right octave, on the keys below or your piano (middle C = C4). Space = play again.'
+          : 'Name the note (C D E F G A B keys, [ ♭ ] ♯) or press it in any octave on the keys below / your piano. Space = play again.';
       }
     }
 
@@ -139,7 +149,7 @@
       current = C.pickWeighted(items, function (k) { return ctx.store.statsFor(MODE_ID, k); }, lastKey);
       lastKey = current.key;
       if (mode() === 'notes') {
-        const octs = settings.wideRange ? [3, 4, 5] : [4];
+        const octs = settings.range === 'wide' ? [3, 4, 5] : [4];
         target = C.noteForPc(current.pc, octs[Math.floor(Math.random() * octs.length)]);
       } else {
         target = C.randomListeningChord(current);
@@ -183,17 +193,17 @@
     }
 
     function answerNoteName(letter, acc) {
-      if (locked) return;
+      if (locked || exactKey()) return;
       const yours = M.note(letter, acc, target.octave);
       finish(M.pitchClass(M.midi(yours)) === M.pitchClass(M.midi(target)), yours, M.name(yours));
     }
 
     function answerNoteMidi(m) {
       if (locked) return;
-      const ok = M.pitchClass(m) === M.pitchClass(M.midi(target));
+      const ok = exactKey() ? m === M.midi(target) : M.pitchClass(m) === M.pitchClass(M.midi(target));
       if (piano) piano.mark(m, ok ? 'good' : 'bad');
       const sp = C.noteForPc(M.pitchClass(m), Math.floor(m / 12) - 1);
-      finish(ok, sp, M.name(sp));
+      finish(ok, sp, M.name(sp, exactKey()));
     }
 
     function onPianoPress(m) {
@@ -278,7 +288,7 @@
           if (mode() === 'exact') answerExact(q); else answerType(q);
           return true;
         }
-        return picker && mode() !== 'type' ? picker.handleKey(e) : false;
+        return picker && mode() !== 'type' && !exactKey() ? picker.handleKey(e) : false;
       },
     };
   }
