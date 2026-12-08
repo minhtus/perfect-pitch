@@ -146,14 +146,33 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- Scoreboard / feedback ---------- */
 .scoreboard { display: flex; gap: 16px; font-size: 14px; justify-content: center; color: var(--text); }
-.feedback { min-height: 1.6em; text-align: center; font-weight: 600; margin: 4px 0 10px; }
+/* Room for two lines is always reserved, so a long result doesn't push the page down. */
+.feedback {
+  min-height: 2.9em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-weight: 600;
+  margin: 4px 0 10px;
+}
 .feedback.good { color: var(--good); }
 .feedback.bad { color: var(--bad); }
 
 /* ---------- Staff ---------- */
-.staff-wrap { display: flex; justify-content: center; min-height: 196px; }
+/* Fixed shape (the staff's 300×196 viewBox), so "?", an empty staff area and the drawn
+   staff all take exactly the same space. */
+.staff-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  aspect-ratio: 300 / 196;
+}
 .choice-btn { min-width: 84px; justify-content: center; font-size: 18px; }
-.staff { width: 100%; max-width: 380px; height: auto; color: var(--ink); }
+.staff { width: 100%; height: 100%; color: var(--ink); }
 .staff-line, .ledger { stroke: var(--ink); stroke-width: 1.3; }
 .ledger { stroke-width: 1.6; }
 .clef { font-family: 'Noto Music', serif; font-size: 56px; fill: var(--ink); }
@@ -232,8 +251,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .play-btn, .primary-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
 .play-btn { font-size: 18px; padding: 10px 24px; }
-.compare { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
-.compare:empty { display: none; }
+/* The "Hear correct / Hear yours / Next" row keeps its space even when empty, and stays one line. */
+.compare { display: flex; gap: 6px; justify-content: center; min-height: 40px; margin-bottom: 10px; }
+.compare button { min-height: 40px; padding: 6px 10px; font-size: 14px; white-space: nowrap; }
 .link-btn { border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 0; font-size: 13px; }
 
 /* ---------- Piano ---------- */

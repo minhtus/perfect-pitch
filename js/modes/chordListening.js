@@ -78,7 +78,7 @@
       const refBtn = h('button', {
         type: 'button', class: 'secondary-btn', title: 'Hear middle C to get your bearings',
         onclick: function () { ctx.audio.playNote(60, { duration: 1.2 }); },
-      }, ['Play C (reference)']);
+      }, ['Reference C']);
       const pianoEl = h('div', { class: 'piano-scroll' });
       checkWrap = h('div', { class: 'center' }, [h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check chord'])]);
       const usesPiano = mode() !== 'type';
@@ -144,8 +144,9 @@
     }
 
     function onPlay() {
+      // Always "play again" (its label never changes, so the layout doesn't shift);
+      // moving on is the Next button / Enter.
       if (!started) { started = true; next(true); return; }
-      if (locked && target && feedbackEl.classList.contains('bad')) { next(true); return; }
       if (target) play(target);
     }
 
@@ -284,7 +285,6 @@
             : null,
           h('button', { type: 'button', class: 'primary-btn', onclick: function () { next(true); } }, ['Next →'])
         );
-        playBtn.textContent = 'Next →';
       }
       stats.draw();
     }

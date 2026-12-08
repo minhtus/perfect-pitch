@@ -6,7 +6,7 @@ A free, no-account piano trainer that runs in the browser. Three exercises:
 |-----|-------------|-------------|
 | **Read notes** | A note appears on the staff; name it | Note buttons (C, C♯/D♭, D … laid out like a piano), computer keys `C D E F G A B` (Shift + letter = ♯), on-screen piano, or your digital piano |
 | **Read chords** | A chord appears on the staff; name it | **Chord name:** click the root in the row for its type (or row number, then letter); or play it on the keys / your piano in any octave. **Exact keys:** press exactly the notes shown |
-| **Hear notes** | A note plays; name it | Note buttons / keys, on-screen piano, or your piano. **Play C** gives a reference |
+| **Hear notes** | A note plays; name it | Note buttons / keys, on-screen piano, or your piano. **Reference C** plays middle C to get your bearings |
 | **Hear chords** | A chord plays; identify it | Type only (major/minor…), or exact chord (root + type, or play it back on the keys / your piano) |
 
 In both hearing tabs `Space` replays, and after a miss you can compare both sounds.
