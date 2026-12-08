@@ -55,8 +55,8 @@
     function refreshBusy() {
       const b = isBusy();
       Array.prototype.forEach.call(container_.querySelectorAll('.card button, .piano button, .check-wrap button'), function (x) {
-        if (x === playBtn && !started) return; // Play (start) stays available
-        x.disabled = b || x.dataset.off === '1'; // off = doesn't apply yet (result buttons)
+        if (x === playBtn && !started) return; // Start stays available
+        x.disabled = b;
       });
     }
     function afterPlayback(fn) { return setTimeout(fn, Math.max(0, busyUntil - performance.now())); }
@@ -81,19 +81,16 @@
       } : { duration: 1.8 });
     }
 
-    // The result buttons are always shown; they are greyed out until they apply (after a miss).
-    function setOff(b, off) { b.dataset.off = off ? '1' : ''; b.disabled = off || isBusy(); }
     function hideCompare() {
       yoursForCompare = null;
-      hearYoursBtn.title = '';
-      [hearCorrectBtn, hearYoursBtn, nextBtn].forEach(function (b) { setOff(b, true); });
+      [hearCorrectBtn, hearYoursBtn, nextBtn].forEach(function (b) { b.classList.add('ghost'); });
     }
     function showCompare(yours, yourLabel) {
       yoursForCompare = yours || null;
-      setOff(hearCorrectBtn, false);
-      setOff(nextBtn, false);
+      hearCorrectBtn.classList.remove('ghost');
+      nextBtn.classList.remove('ghost');
       hearYoursBtn.title = yourLabel ? 'Hear ' + yourLabel : ''; // label stays "Hear yours" so the row never re-wraps
-      setOff(hearYoursBtn, !yours);
+      hearYoursBtn.classList.toggle('ghost', !yours);
     }
 
     function goNext() { // Next button / Enter: only when nothing is sounding
@@ -118,19 +115,18 @@
       stats = root.UI.statsPanel(ctx.store, MODE_ID);
       staffEl = h('div', { class: 'staff-wrap listen-staff' });
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });
-      // One centred toolbar, always the same buttons in the same place:
-      //   [▶ Play · Ref C]  |  [Hear answer · Hear yours · Next →]
-      // The result group is greyed out until a miss, never hidden, so nothing moves.
-      hearCorrectBtn = h('button', { type: 'button', class: 'secondary-btn', onclick: function () { play(target); } }, ['Hear answer']);
-      hearYoursBtn = h('button', { type: 'button', class: 'secondary-btn', onclick: function () { if (yoursForCompare) play(yoursForCompare); } }, ['Hear yours']);
-      nextBtn = h('button', { type: 'button', class: 'primary-btn', onclick: goNext }, ['Next →']);
+      // Two centred rows: [Play again · Reference C] on top, [Hear correct · Hear yours · Next] below.
+      // The result row only shows after a miss, but always keeps its place (no layout shift).
+      hearCorrectBtn = h('button', { type: 'button', class: 'secondary-btn ghost', onclick: function () { play(target); } }, ['Hear correct']);
+      hearYoursBtn = h('button', { type: 'button', class: 'secondary-btn ghost', onclick: function () { if (yoursForCompare) play(yoursForCompare); } }, ['Hear yours']);
+      nextBtn = h('button', { type: 'button', class: 'primary-btn ghost', onclick: goNext }, ['Next →']);
       answersEl = h('div', { class: 'answers' });
       hintEl = h('p', { class: 'hint' });
-      playBtn = h('button', { type: 'button', class: 'play-btn', onclick: onPlay }, ['▶ Play']);
+      playBtn = h('button', { type: 'button', class: 'play-btn', onclick: onPlay }, ['▶ Start']);
       const refBtn = h('button', {
         type: 'button', class: 'secondary-btn', title: 'Hear middle C to get your bearings',
         onclick: function () { sound([60], { duration: 1.2 }); },
-      }, ['Ref C']);
+      }, ['Reference C']);
       const pianoEl = h('div', { class: 'piano-scroll' });
       checkWrap = h('div', { class: 'center check-wrap' }, [h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check chord'])]);
       const usesPiano = mode() !== 'type';
@@ -144,8 +140,8 @@
         h('div', { class: 'card' }, [
           board.el, staffEl, feedbackEl,
           h('div', { class: 'actions' }, [
-            h('div', { class: 'action-group' }, [playBtn, mode() !== 'type' ? refBtn : null].filter(Boolean)),
-            h('div', { class: 'action-group result-group' }, [hearCorrectBtn, hearYoursBtn, nextBtn]),
+            h('div', { class: 'action-row' }, [playBtn, mode() !== 'type' ? refBtn : null].filter(Boolean)),
+            h('div', { class: 'action-row' }, [hearCorrectBtn, hearYoursBtn, nextBtn]),
           ]),
           answersEl,
         ]),
@@ -196,7 +192,7 @@
       locked = true;
       staffEl.replaceChildren();
       hideCompare();
-      feedbackEl.textContent = 'Press Play, listen, then answer.';
+      feedbackEl.textContent = 'Press Start, listen, then answer.';
       feedbackEl.className = 'feedback';
       board.draw(ctx.store.summary(MODE_ID).bestStreak);
     }
@@ -224,6 +220,7 @@
       hideCompare();
       feedbackEl.textContent = mode() === 'notes' ? 'Which note is it?' : mode() === 'exact' ? 'Which chord is it?' : 'Which chord type is it?';
       feedbackEl.className = 'feedback';
+      playBtn.textContent = '↻ Play again';
       Array.prototype.forEach.call(qualityRow.children, function (b) { b.classList.remove('good', 'bad'); });
       if (picker) picker.reset();
       if (grid) grid.reset();
