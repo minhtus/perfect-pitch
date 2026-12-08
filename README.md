@@ -38,10 +38,12 @@ unplug/replug and reload the page.
 ## Development
 
 ```
-node --test test/*.test.js
+npm test        # or: node --test test/*.test.js  (Node 18+, no dependencies)
 ```
 
-Plain HTML/CSS/JS, classic `<script>` tags (so it also works from `file://`). Layout:
+Plain HTML/CSS/JS with no framework, build step or dependencies. Classic `<script>` tags
+(not ES modules) so it works when opened straight from `file://`. Browser APIs used:
+Web Audio (sound), Web MIDI (digital piano), SVG (staff), localStorage (progress). Layout:
 
 - `js/music.js`: note/chord spelling, MIDI numbers, staff positions
 - `js/core.js`: exercise item lists, adaptive picking, saved stats/settings

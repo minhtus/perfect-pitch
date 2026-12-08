@@ -39,12 +39,15 @@
     const t = e.target;
     if (t && t.closest && t.closest('select, input, textarea')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (active && active.onKey && active.onKey(e)) e.preventDefault();
+    if (active && active.onKey && active.onKey(e)) { e.preventDefault(); return; }
+    // A clicked answer button keeps focus; don't let Enter/Space re-press it on the next question.
+    if ((e.key === 'Enter' || e.key === ' ') && t && t.closest && t.closest('.answers button, .piano button')) e.preventDefault();
   });
 
-  // Any first interaction unlocks audio (browsers block sound until a gesture).
-  ['pointerdown', 'keydown'].forEach(function (t) {
-    document.addEventListener(t, function () { ctx.audio.unlock(); }, { once: true, capture: true });
+  // Interactions unlock audio (browsers block sound until a gesture; iOS needs a
+  // completed tap, so listen for click/touchend too). unlock() is a no-op once running.
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (t) {
+    document.addEventListener(t, function () { ctx.audio.unlock(); }, { capture: true, passive: true });
   });
 
   ctx.midi.on('on', function (m) { if (active && active.onMidiOn) active.onMidiOn(m); });
