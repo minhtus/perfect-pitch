@@ -140,6 +140,42 @@
     };
   }
 
+  // Chord-name grid shared by Read chords and Hear chords: one piano-shaped row of note
+  // buttons per chord type, each button a full chord name (C, Cm, C°, Cmaj7, …).
+  // onPick(pitchClass, quality). Keyboard: row number (1 = top), then the letter.
+  function chordGrid(opts) {
+    const M = root.Music;
+    // One size for every row, set by the longest names, so the columns line up.
+    const long = opts.qualities.some(function (q) { return M.QUALITIES[q].suffix.length >= 2; });
+    const el = h('div', { class: 'chord-grid' });
+    const rows = opts.qualities.map(function (q, i) {
+      const buttons = noteButtons({
+        accidentals: opts.accidentals, suffix: M.QUALITIES[q].suffix, long: long,
+        onPick: function (pc) { opts.onPick(pc, q); },
+      });
+      const row = h('div', { class: 'chord-row', title: M.QUALITIES[q].label + ' (key ' + (i + 1) + ')' }, [buttons.el]);
+      el.appendChild(row);
+      return { q: q, buttons: buttons, el: row };
+    });
+    let pending = null;
+    function setPending(q) {
+      pending = q;
+      rows.forEach(function (r) { r.el.classList.toggle('pending', r.q === q); });
+    }
+    return {
+      el: el,
+      reset: function () { setPending(null); rows.forEach(function (r) { r.buttons.reset(); }); },
+      mark: function (pc, q, cls) { rows.forEach(function (r) { if (r.q === q) r.buttons.mark(pc, cls); }); },
+      handleKey: function (e) {
+        const n = parseInt(e.key, 10);
+        if (n >= 1 && n <= rows.length) { setPending(rows[n - 1].q); return true; }
+        const q = rows.length === 1 ? rows[0].q : pending; // one type: nothing to choose
+        if (!q) return false;
+        return rows.filter(function (r) { return r.q === q; })[0].buttons.handleKey(e);
+      },
+    };
+  }
+
   // The usual name for a pitch class: C, C♯/D♭, D, D♯/E♭, ...
   function pcLabel(pc) {
     const w = WHITE.filter(function (x) { return x[1] === pc; })[0];
@@ -216,5 +252,5 @@
   }
   function M() { return root.Music; }
 
-  root.UI = { h, settingsForm, noteButtons, pcLabel, scoreboard, statsPanel, pianoRange };
+  root.UI = { h, settingsForm, noteButtons, chordGrid, pcLabel, scoreboard, statsPanel, pianoRange };
 })(window);

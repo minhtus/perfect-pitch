@@ -37,7 +37,7 @@
     let settings, items, current, target, lastKey, playedAt, locked, stats, picker, piano;
     const board = root.UI.scoreboard(); // survives settings changes, so the session score is kept
     const setup = SETUP[WHAT];
-    let staffEl, feedbackEl, answersEl, playBtn, compareEl, hintEl, checkWrap, qualityRow, root_;
+    let staffEl, feedbackEl, answersEl, playBtn, compareEl, hintEl, checkWrap, qualityRow, grid;
     let selectedKeys = new Set(), settleTimer, timer, started = false, container_;
 
     const mode = function () { return isNotes(settings) ? 'notes' : settings.answerBy === 'exact' ? 'exact' : 'type'; };
@@ -50,23 +50,31 @@
     // auto-advance waits, so a long broken chord never collides with the next one.
     let busyUntil = 0, busyTimer, deferTimer;
     function isBusy() { return performance.now() < busyUntil; }
+    // Everything you can press is disabled while sounding: play/reference, compare, answers, keys.
     function refreshBusy() {
       const b = isBusy();
-      [playBtn].concat(Array.prototype.slice.call(compareEl.querySelectorAll('button'))).forEach(function (x) { x.disabled = b; });
+      Array.prototype.forEach.call(container_.querySelectorAll('.card button, .piano button, .check-wrap button'), function (x) {
+        if (x === playBtn && !started) return; // Start stays available
+        x.disabled = b;
+      });
     }
     function afterPlayback(fn) { return setTimeout(fn, Math.max(0, busyUntil - performance.now())); }
 
-    function play(t) {
+    function sound(ms, opts) {
       if (isBusy()) return;
-      const ms = t.notes ? t.notes.map(M.midi) : [M.midi(t)];
-      const sec = ctx.audio.playNotes(ms, ms.length > 1 ? {
-        arpeggio: settings.playback !== 'block',
-        thenBlock: settings.playback === 'both',
-      } : { duration: 1.8 }) || 0;
+      const sec = ctx.audio.playNotes(ms, opts) || 0;
       busyUntil = performance.now() + sec * 1000;
       refreshBusy();
       clearTimeout(busyTimer);
       busyTimer = setTimeout(refreshBusy, sec * 1000 + 30);
+    }
+
+    function play(t) {
+      const ms = t.notes ? t.notes.map(M.midi) : [M.midi(t)];
+      sound(ms, ms.length > 1 ? {
+        arpeggio: settings.playback !== 'block',
+        thenBlock: settings.playback === 'both',
+      } : { duration: 1.8 });
     }
 
     function goNext() { // Next button / Enter: only when nothing is sounding
@@ -97,10 +105,10 @@
       playBtn = h('button', { type: 'button', class: 'play-btn', onclick: onPlay }, ['▶ Start']);
       const refBtn = h('button', {
         type: 'button', class: 'secondary-btn', title: 'Hear middle C to get your bearings',
-        onclick: function () { ctx.audio.playNote(60, { duration: 1.2 }); },
+        onclick: function () { sound([60], { duration: 1.2 }); },
       }, ['Reference C']);
       const pianoEl = h('div', { class: 'piano-scroll' });
-      checkWrap = h('div', { class: 'center' }, [h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check chord'])]);
+      checkWrap = h('div', { class: 'center check-wrap' }, [h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check chord'])]);
       const usesPiano = mode() !== 'type';
 
       // replaceChildren would print an empty (null) slot as the text "null", so drop empty slots.
@@ -126,10 +134,12 @@
       piano = usesPiano ? root.Input.Piano(pianoEl, { low: low, high: high, onPress: onPianoPress }) : null;
       buildAnswers();
       if (started) next(true); else showIdle();
+      refreshBusy(); // a settings change mid-sound keeps everything disabled until it ends
     }
 
     function buildAnswers() {
       const m = mode();
+      picker = null; grid = null;
       items = m === 'notes' ? C.hearNoteItems(settings)
         : C.listeningItems(settings).map(function (i) { return m === 'exact' ? Object.assign({}, i, { key: 'x:' + i.key }) : i; });
       qualityRow = h('div', { class: 'quality-row' }, (m === 'notes' ? [] : settings.qualities).map(function (q, i) {
@@ -142,9 +152,10 @@
         answersEl.replaceChildren(qualityRow);
         hintEl.textContent = 'Space = play again · number keys = answer · Enter = next';
       } else if (m === 'exact') {
-        picker = root.UI.noteButtons({ accidentals: true, onPick: pickRoot }); // heard roots can be any of the 12 keys
-        answersEl.replaceChildren(picker.el, qualityRow);
-        hintEl.textContent = 'Pick the root, then the type. Or find the chord on the keys below and press Check chord, or play it on your piano. Space = play again.';
+        // Same one-click chord-name grid as Read chords (heard roots can be any of the 12 keys).
+        grid = root.UI.chordGrid({ qualities: settings.qualities, accidentals: true, onPick: answerExact });
+        answersEl.replaceChildren(grid.el);
+        hintEl.textContent = 'Click the chord name (keyboard: row number, then letter). Or find the chord on the keys below and press Check chord, or play it on your piano. Space = play again.';
       } else {
         picker = root.UI.noteButtons({ accidentals: settings.accidentals, onPick: answerNoteName });
         answersEl.replaceChildren(exactKey() ? '' : picker.el);
@@ -173,7 +184,6 @@
     function next(autoplay) {
       clearTimeout(timer);
       locked = false;
-      root_ = null;
       selectedKeys = new Set();
       current = C.pickWeighted(items, function (k) { return ctx.store.statsFor(MODE_ID, k); }, lastKey);
       lastKey = current.key;
@@ -189,7 +199,8 @@
       feedbackEl.className = 'feedback';
       playBtn.textContent = '↻ Play again';
       Array.prototype.forEach.call(qualityRow.children, function (b) { b.classList.remove('good', 'bad'); });
-      if (picker) { picker.reset(); picker.select(null); }
+      if (picker) picker.reset();
+      if (grid) grid.reset();
       if (piano) piano.clear();
       board.draw(ctx.store.summary(MODE_ID).bestStreak);
       if (autoplay) { // wait for anything still sounding, then play the new question
@@ -201,40 +212,32 @@
 
     // ----- answering -----
     function answerType(q) {
-      if (locked) return;
+      if (locked || isBusy()) return;
       markQuality(q);
       const yours = M.buildChord(target.root, q, Math.min(target.inversion, M.QUALITIES[q].intervals.length - 1));
       finish(q === target.quality, yours, M.QUALITIES[q].label);
     }
 
-    function pickRoot(pc) {
-      if (locked) return;
-      root_ = C.noteForPc(pc, target.root.octave);
-      picker.select(pc);
-      feedbackEl.textContent = 'Root: ' + root.UI.pcLabel(pc) + ' — now pick the type';
-      feedbackEl.className = 'feedback';
-    }
-
-    function answerExact(q) {
-      if (locked) return;
-      if (!root_) { feedbackEl.textContent = 'Pick the root note first'; return; }
-      markQuality(q);
-      const ok = q === target.quality && M.pitchClass(M.midi(root_)) === M.pitchClass(M.midi(target.root));
-      const yours = M.buildChord(root_, q, Math.min(target.inversion, M.QUALITIES[q].intervals.length - 1));
+    function answerExact(pc, q) {
+      if (locked || isBusy()) return;
+      const rootPc = M.pitchClass(M.midi(target.root));
+      const ok = q === target.quality && pc === rootPc;
+      grid.mark(rootPc, target.quality, 'good');
+      if (!ok) grid.mark(pc, q, 'bad');
+      const yourRoot = C.noteForPc(pc, target.root.octave);
+      const yours = M.buildChord(yourRoot, q, Math.min(target.inversion, M.QUALITIES[q].intervals.length - 1));
       finish(ok, yours, M.chordName(yours));
     }
 
     function answerNoteName(pc) {
-      if (locked || exactKey()) return;
+      if (locked || exactKey() || isBusy()) return;
       const yours = C.noteForPc(pc, target.octave);
-      // Sound your pick, but never on top of the question: if it's still sounding, play right after.
-      clearTimeout(deferTimer);
-      deferTimer = afterPlayback(function () { ctx.audio.playNote(M.midi(yours), { duration: 1 }); });
+      ctx.audio.playNote(M.midi(yours), { duration: 1 });
       finish(pc === M.pitchClass(M.midi(target)), yours, root.UI.pcLabel(pc));
     }
 
     function answerNoteMidi(m) {
-      if (locked) return;
+      if (locked || isBusy()) return;
       const ok = exactKey() ? m === M.midi(target) : M.pitchClass(m) === M.pitchClass(M.midi(target));
       if (piano) piano.mark(m, ok ? 'good' : 'bad');
       const sp = C.noteForPc(M.pitchClass(m), Math.floor(m / 12) - 1);
@@ -242,7 +245,7 @@
     }
 
     function onPianoPress(m) {
-      if (locked) return;
+      if (locked || isBusy()) return;
       if (mode() === 'notes') { ctx.audio.playNote(m, { duration: 1 }); answerNoteMidi(m); return; }
       ctx.audio.playNote(m, { duration: 1 });
       if (selectedKeys.has(m)) { selectedKeys.delete(m); piano.unmark(m, 'selected'); }
@@ -250,13 +253,13 @@
     }
 
     function checkSelected() {
-      if (locked || mode() !== 'exact' || selectedKeys.size === 0) return;
+      if (locked || isBusy() || mode() !== 'exact' || selectedKeys.size === 0) return;
       const played = Array.from(selectedKeys);
       finish(M.matchesChord(played, target), { notes: played.map(function (m) { return C.noteForPc(M.pitchClass(m), Math.floor(m / 12) - 1); }) }, 'the keys you picked', played);
     }
 
     function onMidiOn(m) {
-      if (locked) return;
+      if (locked || isBusy()) return; // no answering while the question is still sounding
       if (piano) piano.flash(m);
       if (mode() === 'notes') { answerNoteMidi(m); return; }
       if (mode() !== 'exact') return;
@@ -326,14 +329,11 @@
           if (mode() === 'exact') { checkSelected(); return true; }
           return false;
         }
-        if (locked) return false;
+        if (locked || isBusy()) return false;
+        if (mode() === 'exact') return grid.handleKey(e);
         const n = parseInt(e.key, 10);
-        if (mode() !== 'notes' && n >= 1 && n <= settings.qualities.length) {
-          const q = settings.qualities[n - 1];
-          if (mode() === 'exact') answerExact(q); else answerType(q);
-          return true;
-        }
-        return picker && mode() !== 'type' && !exactKey() ? picker.handleKey(e) : false;
+        if (mode() === 'type' && n >= 1 && n <= settings.qualities.length) { answerType(settings.qualities[n - 1]); return true; }
+        return picker && mode() === 'notes' && !exactKey() ? picker.handleKey(e) : false;
       },
     };
   }

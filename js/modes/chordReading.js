@@ -21,7 +21,7 @@
 
   function create(ctx) {
     let settings, items, current, lastKey, shownAt, locked, piano, stats;
-    let staffEl, feedbackEl, rows, pendingQ, selectedKeys, settleTimer, timer;
+    let staffEl, feedbackEl, grid, selectedKeys, settleTimer, timer;
     const board = root.UI.scoreboard(); // survives settings changes, so the session score is kept
 
     function byKey() { return settings.answerBy === 'key'; }
@@ -65,23 +65,8 @@
       );
 
       items = C.chordReadingItems(settings);
-      rows = [];
-      if (!byKey()) {
-        const grid = h('div', { class: 'chord-grid' });
-        // One size for every row, set by the longest chord names, so the columns line up.
-        const long = settings.qualities.some(function (q) { return M.QUALITIES[q].suffix.length >= 2; });
-        settings.qualities.forEach(function (q, i) {
-          // Each button is a full chord name: C, Cm, C°, Cmaj7, … (row i+1 for the keyboard).
-          const buttons = root.UI.noteButtons({
-            accidentals: settings.accidentals, suffix: M.QUALITIES[q].suffix, long: long,
-            onPick: function (pc) { answerName(pc, q); },
-          });
-          const row = h('div', { class: 'chord-row', title: M.QUALITIES[q].label + ' (key ' + (i + 1) + ')' }, [buttons.el]);
-          rows.push({ q: q, buttons: buttons, el: row });
-          grid.appendChild(row);
-        });
-        answers.appendChild(grid);
-      }
+      grid = byKey() ? null : root.UI.chordGrid({ qualities: settings.qualities, accidentals: settings.accidentals, onPick: answerName });
+      if (grid) answers.appendChild(grid.el);
 
       const all = [];
       items.forEach(function (i) { all.push.apply(all, midis(i.chord)); });
@@ -94,23 +79,17 @@
       next();
     }
 
-    function setPending(q) {
-      pendingQ = q;
-      rows.forEach(function (r) { r.el.classList.toggle('pending', r.q === q); });
-    }
-
     function next() {
       clearTimeout(timer);
       locked = false;
       selectedKeys = new Set();
-      setPending(null);
       current = C.pickWeighted(items, function (k) { return ctx.store.statsFor('chord', k); }, lastKey);
       lastKey = current.key;
       Staff.render(staffEl, { clef: current.clef, notes: current.chord.notes });
       feedbackEl.textContent = byKey() ? 'Press these keys' : '';
       feedbackEl.className = 'feedback';
       piano.clear();
-      rows.forEach(function (r) { r.buttons.reset(); });
+      if (grid) grid.reset();
       board.draw(ctx.store.summary('chord').bestStreak);
       shownAt = performance.now();
     }
@@ -120,10 +99,8 @@
       if (locked || byKey()) return;
       const rootPc = M.pitchClass(M.midi(current.chord.root));
       const ok = pc === rootPc && q === current.chord.quality;
-      rows.forEach(function (r) {
-        if (r.q === current.chord.quality) r.buttons.mark(rootPc, 'good');
-        if (!ok && r.q === q) r.buttons.mark(pc, 'bad');
-      });
+      grid.mark(rootPc, current.chord.quality, 'good');
+      if (!ok) grid.mark(pc, q, 'bad');
       finish(ok, 'you said ' + root.UI.pcLabel(pc) + ' ' + M.QUALITIES[q].label.toLowerCase());
     }
 
@@ -190,13 +167,7 @@
     function onKey(e) {
       if (locked) return false;
       if (e.key === 'Enter') { checkSelected(); return true; }
-      if (byKey()) return false;
-      const n = parseInt(e.key, 10);
-      if (n >= 1 && n <= rows.length) { setPending(rows[n - 1].q); return true; }
-      // With one chord type there is nothing to choose; otherwise pick the row first.
-      const q = rows.length === 1 ? rows[0].q : pendingQ;
-      if (!q) return false;
-      return rows.filter(function (r) { return r.q === q; })[0].buttons.handleKey(e);
+      return grid ? grid.handleKey(e) : false;
     }
 
     return {
