@@ -20,6 +20,7 @@
       const on = b.dataset.mode === id;
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // phones: tabs row scrolls
     });
     active = root.Modes[id].create(ctx);
     active.mount(main);
@@ -51,6 +52,23 @@
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (t) {
     document.addEventListener(t, function () { ctx.audio.unlock(); }, { capture: true, passive: true });
   });
+
+  // Language menu (only when there is more than one language); each option in its own language.
+  const langs = root.I18n.locales();
+  if (langs.length > 1) {
+    const sel = document.createElement('select');
+    sel.className = 'lang-select';
+    sel.setAttribute('aria-label', t('lang.label'));
+    langs.forEach(function (code) {
+      const o = document.createElement('option');
+      o.value = code;
+      o.textContent = root.I18n.tIn(code, 'lang.name');
+      o.selected = code === root.I18n.locale();
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', function () { root.I18n.switchTo(sel.value); });
+    midiStatus.after(sel);
+  }
 
   ctx.midi.on('on', function (m) { if (active && active.onMidiOn) active.onMidiOn(m); });
   ctx.midi.init(function (state, text) {

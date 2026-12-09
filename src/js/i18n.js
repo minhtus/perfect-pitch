@@ -33,7 +33,17 @@
     }
     if (s === undefined) s = lookup(key);
     if (s === undefined) return key;
+    return fill(s, vars);
+  }
+
+  function fill(s, vars) {
     return vars ? s.replace(/\{(\w+)\}/g, function (m, k) { return k in vars ? String(vars[k]) : m; }) : s;
+  }
+
+  // A string from one specific language (e.g. each language's own name in the language menu).
+  function tIn(lang, key) {
+    const d = dicts[lang] || {};
+    return key in d ? d[key] : t(key);
   }
 
   // Pick the first language we have a dictionary for.
@@ -80,7 +90,7 @@
   }
 
   const api = {
-    t: t, add: add, init: init, apply: apply, switchTo: switchTo, setLocale: setLocale,
+    t: t, tIn: tIn, add: add, init: init, apply: apply, switchTo: switchTo, setLocale: setLocale,
     locale: function () { return locale; },
     locales: function () { return Object.keys(dicts); },
     keys: function (lang) { return Object.keys(dicts[lang || FALLBACK] || {}); },
@@ -89,6 +99,7 @@
   if (isNode) {
     module.exports = api;
     add('en', require('./locales/en.js'));
+    add('vi', require('./locales/vi.js'));
   } else {
     root.I18n = api;
   }

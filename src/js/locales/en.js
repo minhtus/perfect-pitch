@@ -9,6 +9,8 @@
     'app.title': 'Perfect Pitch',
     'app.description': 'Free piano trainer: read notes and chords, train your ear for notes and chords.',
     'app.tabs': 'Exercises',
+    'lang.name': 'English', // shown in the language menu, in the language itself
+    'lang.label': 'Language',
 
     // Tabs
     'tab.note': 'Read notes',

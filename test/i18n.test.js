@@ -22,6 +22,7 @@ function sources() {
 function usedKeys() {
   const code = sources();
   const exact = new Set(), prefixes = new Set();
+  for (const m of code.matchAll(/\btIn\([^,]+,\s*'([\w.]+)'/g)) exact.add(m[1]);
   for (const m of code.matchAll(/\b(?:t|tNodes)\('([\w.]+)'(\s*\+)?/g)) (m[2] ? prefixes : exact).add(m[1]);
   for (const m of code.matchAll(/\b(?:t|tNodes)\([^?()]*\?\s*'([\w.]+)'\s*:\s*'([\w.]+)'/g)) { exact.add(m[1]); exact.add(m[2]); } // t(c ? 'a' : 'b', …)
   for (const m of code.matchAll(/data-i18n="([\w.]+)"/g)) exact.add(m[1]);
@@ -42,6 +43,24 @@ test('en.js has no unused keys', () => {
   const { exact, prefixes } = usedKeys();
   const unused = I18n.keys('en').filter((k) => !exact.has(k) && !exact.has(base(k)) && ![...prefixes].some((p) => k.startsWith(p)));
   assert.deepEqual(unused, [], 'unused in locales/en.js');
+});
+
+const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
+const enBases = new Set(I18n.keys('en').map(base));
+
+test('every language has every English string, with the same {placeholders}', () => {
+  for (const lang of I18n.locales().filter((l) => l !== 'en')) {
+    const keys = I18n.keys(lang);
+    assert.deepEqual(keys.filter((k) => !enBases.has(base(k))), [], lang + ': keys that en.js does not have');
+    assert.deepEqual([...enBases].filter((b) => !keys.some((k) => base(k) === b)), [], lang + ': untranslated keys');
+    for (const k of keys) {
+      const enKey = I18n.keys('en').find((e) => base(e) === base(k) && e.endsWith(k.slice(base(k).length))) ||
+        I18n.keys('en').find((e) => base(e) === base(k));
+      I18n.setLocale('en'); const enText = I18n.t(enKey) ; I18n.setLocale(lang);
+      assert.equal(placeholders(I18n.t(k)), placeholders(enText), lang + ' ' + k + ': placeholders differ from English');
+    }
+    I18n.setLocale('en');
+  }
 });
 
 test('t(): placeholders, plurals, fallbacks', () => {

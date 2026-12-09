@@ -69,7 +69,8 @@ Source lives in `src/`:
 ## Translations
 
 All text goes through `I18n.t('key', { placeholders })`; the English strings live in
-`src/js/locales/en.js`. To add a language, copy that file to `locales/<code>.js` (for example
+`src/js/locales/en.js`, Vietnamese in `vi.js`. A language menu in the header appears when there
+is more than one language. To add a language, copy that file to `locales/<code>.js` (for example
 `vi.js`), translate the values (keep the keys and `{placeholders}`), register it under its code
 in the last lines and add its `<script>` after `en.js` in `src/index.html`. Missing keys fall back
 to English. The language comes from `?lang=<code>`, then the saved choice, then the browser.
