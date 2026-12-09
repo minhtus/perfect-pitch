@@ -1,5 +1,5 @@
 // Tiếng Việt. Same keys as en.js (missing keys fall back to English).
-// Note names stay as letters (C, D, E …) to match the buttons and the staff; "Đô giữa" = middle C.
+// Note names stay as letters (C, D, E …) to match the buttons and the staff; middle C is called C4.
 // Vietnamese has no plural forms, so plural keys only need .other.
 (function (root) {
   'use strict';
@@ -33,7 +33,7 @@
     'opt.clef.bass': 'Khóa Fa',
     'opt.clef.both': 'Cả hai',
     'opt.range': 'Âm vực',
-    'opt.range.beginner': 'Vị trí Đô giữa',
+    'opt.range.beginner': 'Vị trí C4',
     'opt.range.staff': 'Khuông nhạc',
     'opt.range.ledger': 'Khuông nhạc + 2 dòng kẻ phụ',
     'opt.range.wide': 'Khuông nhạc + 4 dòng kẻ phụ',
@@ -104,7 +104,7 @@
 
     // Read notes
     'note.prompt.key': 'Bấm phím này',
-    'note.hint.key': 'Bấm đúng phím, đúng quãng tám, trên bàn phím bên dưới hoặc trên đàn của bạn. Đô giữa là C4.',
+    'note.hint.key': 'Bấm đúng phím, đúng quãng tám, trên bàn phím bên dưới hoặc trên đàn của bạn. C4 là nốt C ở giữa đàn.',
     'note.hint.name': 'Trả lời bằng các nút, phím máy tính (C D E F G A B; Shift + chữ cái = ♯), hoặc bấm nốt đó ở bất kỳ quãng tám nào trên bàn phím bên dưới / trên đàn.',
     'note.item': '{note} ({clef})',
 
@@ -119,8 +119,8 @@
     // Hear notes / Hear chords
     'hear.start': '▶ Bắt đầu',
     'hear.again': '↻ Nghe lại',
-    'hear.reference': 'Nốt chuẩn C',
-    'hear.referenceTitle': 'Nghe Đô giữa để làm mốc',
+    'hear.reference': 'Nốt chuẩn C4',
+    'hear.referenceTitle': 'Nghe nốt C4 để làm mốc',
     'hear.correct': 'Nghe đáp án',
     'hear.yours': 'Nghe bạn chọn',
     'hear.yoursTitle': 'Nghe {answer}',
@@ -131,7 +131,7 @@
     'hear.ask.type': 'Hợp âm này thuộc loại gì?',
     'hear.hint.type': 'Space = nghe lại · phím số = trả lời · Enter = tiếp theo',
     'hear.hint.exact': 'Bấm vào tên hợp âm (phím tắt: số hàng, rồi chữ cái). Hoặc tìm hợp âm trên bàn phím bên dưới rồi bấm Kiểm tra, hoặc chơi trên đàn. Space = nghe lại.',
-    'hear.hint.noteKey': 'Bấm đúng phím vừa nghe, đúng quãng tám, trên bàn phím bên dưới hoặc trên đàn (Đô giữa = C4). Space = nghe lại.',
+    'hear.hint.noteKey': 'Bấm đúng phím vừa nghe, đúng quãng tám, trên bàn phím bên dưới hoặc trên đàn (C4 là nốt C ở giữa đàn). Space = nghe lại.',
     'hear.hint.noteName': 'Gọi tên nốt (phím C D E F G A B; Shift + chữ cái = ♯) hoặc bấm nốt đó ở bất kỳ quãng tám nào trên bàn phím bên dưới / trên đàn. Space = nghe lại.',
     'hear.yourKeys': 'các phím bạn chọn',
     'hear.yourPlaying': 'những nốt bạn chơi',
