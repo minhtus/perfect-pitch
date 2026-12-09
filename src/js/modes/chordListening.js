@@ -128,7 +128,11 @@
       nextBtn = h('button', { type: 'button', class: 'primary-btn ghost', onclick: goNext }, [t('hear.next')]);
       answersEl = h('div', { class: 'answers' });
       hintEl = h('p', { class: 'hint' });
-      playBtn = h('button', { type: 'button', class: 'play-btn', onclick: onPlay }, [t('hear.start')]);
+      // Both labels sit in one grid cell, so the button is always as wide as the longer one and
+      // nothing beside it moves when "Start" becomes "Play again".
+      playBtn = h('button', { type: 'button', class: 'play-btn', onclick: onPlay }, [h('span', { class: 'swap' }, [
+        h('span', { text: t('hear.start') }), h('span', { class: 'off', text: t('hear.again') }),
+      ])]);
       const refBtn = h('button', {
         type: 'button', class: 'secondary-btn', title: t('hear.referenceTitle'),
         onclick: function () { sound([60], { duration: 1.2 }); },
@@ -229,7 +233,8 @@
       hideCompare();
       feedbackEl.textContent = t('hear.ask.' + mode());
       feedbackEl.className = 'feedback';
-      playBtn.textContent = t('hear.again');
+      playBtn.firstChild.children[0].classList.add('off');
+      playBtn.firstChild.children[1].classList.remove('off');
       Array.prototype.forEach.call(qualityRow.children, function (b) { b.classList.remove('good', 'bad'); });
       if (picker) picker.reset();
       if (grid) grid.reset();
