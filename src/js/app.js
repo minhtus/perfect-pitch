@@ -6,6 +6,13 @@
   const store = root.Core.createStore();
   const ctx = { store: store, audio: root.PPAudio, midi: root.Input.Midi };
   const ORDER = ['note', 'chord', 'hearnote', 'listen'];
+  // The URL #hash for each tab. The ids above stay as they are: saved progress and settings use them.
+  const HASH = { note: 'read-notes', chord: 'read-chords', hearnote: 'hear-notes', listen: 'hear-chords' };
+  // A #hash (or a saved tab) → tab id; the old hashes (#note, #listen …) still open their tab.
+  function idFor(name) {
+    if (root.Modes[name]) return name;
+    return ORDER.filter(function (id) { return HASH[id] === name; })[0] || null;
+  }
   // Single-note hearing used to live inside the 'listen' tab.
   store.moveItems('listen', 'hearnote', 'n:');
   const main = document.getElementById('main');
@@ -14,7 +21,7 @@
   let active = null;
 
   function show(id) {
-    if (!root.Modes[id]) id = 'note';
+    id = idFor(id) || 'note';
     if (active && active.unmount) active.unmount();
     Array.prototype.forEach.call(tabs.querySelectorAll('button'), function (b) {
       const on = b.dataset.mode === id;
@@ -25,7 +32,7 @@
     active = root.Modes[id].create(ctx);
     active.mount(main);
     try { root.localStorage.setItem('perfectPitch.tab', id); } catch (e) { /* ignore */ }
-    if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    if (location.hash !== '#' + HASH[id]) history.replaceState(null, '', '#' + HASH[id]);
   }
 
   ORDER.forEach(function (id) {
