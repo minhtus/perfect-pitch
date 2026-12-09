@@ -11,6 +11,19 @@
     const wrap = document.createElement('div');
     wrap.className = 'piano';
     const keys = {};
+    // Touch: a key counts only as a tap (released without moving), so dragging over the
+    // keys to scroll the piano or the page never plays one. The browser cancels the
+    // pointer when it starts scrolling.
+    const TAP_SLOP = 10; // px a finger may move and still be a tap
+    let touch = null;
+    function endTouch() {
+      if (touch) touch.key.classList.remove('pressed');
+      touch = null;
+    }
+    wrap.addEventListener('pointercancel', endTouch);
+    wrap.addEventListener('pointermove', function (e) {
+      if (touch && touch.id === e.pointerId && Math.hypot(e.clientX - touch.x, e.clientY - touch.y) >= TAP_SLOP) endTouch();
+    });
     let whiteCount = 0;
     for (let m = low; m <= high; m++) if (!BLACK[M.pitchClass(m)]) whiteCount++;
     const whiteW = 100 / whiteCount;
@@ -41,8 +54,19 @@
       }
       k.setAttribute('aria-label', 'Piano key ' + m);
       k.addEventListener('pointerdown', function (e) {
-        e.preventDefault();
+        if (e.pointerType === 'touch') { // decide on release: the touch may be a scroll
+          touch = { id: e.pointerId, x: e.clientX, y: e.clientY, key: k };
+          k.classList.add('pressed');
+          return;
+        }
+        e.preventDefault(); // mouse / pen: press immediately
         opts.onPress(m);
+      });
+      k.addEventListener('pointerup', function (e) {
+        const t = touch;
+        if (!t || t.id !== e.pointerId) return;
+        endTouch();
+        if (t.key === k && Math.hypot(e.clientX - t.x, e.clientY - t.y) < TAP_SLOP) opts.onPress(m);
       });
       keys[m] = k;
       wrap.appendChild(k);
