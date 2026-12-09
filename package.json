@@ -1,6 +1,6 @@
 {
   "name": "perfect-pitch",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Free browser piano trainer: read notes and chords, ear training for notes and chords.",
   "scripts": {

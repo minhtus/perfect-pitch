@@ -87,10 +87,48 @@ test('random listening chord is valid', () => {
   }
 });
 
-test('weighting favours missed items and never repeats the last one', () => {
+test('weighting favours missed items; by default never the same item twice', () => {
   assert.ok(C.itemWeight({ c: 0, w: 5, ms: 5000 }) > C.itemWeight({ c: 5, w: 0, ms: 5000 }));
   const items = [{ key: 'a' }, { key: 'b' }];
   for (let i = 0; i < 20; i++) assert.equal(C.pickWeighted(items, () => null, 'a').key, 'b');
+});
+
+test('soft repeats: two items no longer just alternate', () => {
+  const items = [{ key: 'a' }, { key: 'b' }];
+  let rng = 1; const r = () => (rng = (rng * 16807) % 2147483647) / 2147483647; // seeded
+  let repeats = 0, last = 'a';
+  for (let i = 0; i < 3000; i++) { const k = C.pickWeighted(items, () => null, last, r, 0.5).key; if (k === last) repeats++; last = k; }
+  const share = repeats / 3000; // equal weights: 0.5 / 1.5 = one in three
+  assert.ok(share > 0.28 && share < 0.39, 'repeat share ' + share);
+});
+
+test('recent answers drive the weight; unseen sits between mastered and missed', () => {
+  const store = C.createStore(C.memoryStorage());
+  const w = () => C.itemWeight(store.statsFor('m', 'x'));
+  const unseen = w();
+  store.record('m', 'x', true, 1500); const oneRight = w();
+  store.record('m', 'x', true, 1500); store.record('m', 'x', true, 1500); const threeRight = w();
+  assert.ok(oneRight < unseen && threeRight < oneRight, 'every right answer lowers the weight');
+  store.record('m', 'y', false, 1500);
+  assert.ok(C.itemWeight(store.statsFor('m', 'y')) > unseen, 'a miss ranks above unseen');
+  // five misses, then twenty right: back below unseen (old mistakes fade)
+  for (let i = 0; i < 5; i++) store.record('m', 'z', false, 1500);
+  for (let i = 0; i < 20; i++) store.record('m', 'z', true, 1500);
+  assert.ok(C.itemWeight(store.statsFor('m', 'z')) < unseen);
+  // slow answers count, then fade once you are quick again
+  for (let i = 0; i < 3; i++) store.record('m', 's', true, 8000);
+  const slow = C.itemWeight(store.statsFor('m', 's'));
+  for (let i = 0; i < 6; i++) store.record('m', 's', true, 1000);
+  assert.ok(slow > C.itemWeight(store.statsFor('m', 's')) + 1);
+});
+
+test('stats saved before recent averages existed still rank sensibly', () => {
+  const unseen = C.itemWeight(null);
+  assert.ok(C.itemWeight({ c: 1, w: 0, ms: 1500 }) < unseen);
+  assert.ok(C.itemWeight({ c: 0, w: 1, ms: 1500 }) > unseen);
+  const store = C.createStore(C.memoryStorage());
+  store.record('m', 'old', true, 1000); // an item with e/t gets them on its next answer
+  assert.equal(typeof store.statsFor('m', 'old').e, 'number');
 });
 
 test('store records stats and settings', () => {

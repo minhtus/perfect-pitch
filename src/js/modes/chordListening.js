@@ -33,6 +33,7 @@
     },
   };
   const SETTLE_MS = 150;
+  const REPEAT_WEIGHT = 0.5; // chance of the same note / chord type again, relative to its weight
 
   function create(ctx, MODE_ID, WHAT) {
     let settings, items, current, target, lastKey, playedAt, locked, stats, picker, piano;
@@ -221,14 +222,22 @@
       clearTimeout(timer);
       locked = false;
       selectedKeys = new Set();
-      current = C.pickWeighted(items, function (k) { return ctx.store.statsFor(MODE_ID, k); }, lastKey);
-      lastKey = current.key;
-      if (mode() === 'notes') {
-        const octs = octaves();
-        target = C.noteForPc(current.pc, octs[Math.floor(Math.random() * octs.length)]);
-      } else {
-        target = C.randomListeningChord(current, null, octaves());
+      // The same note or chord type may come again (a third of its usual chance), but never
+      // the exact same sound twice in a row: a repeat gets a new root / octave, and if there is
+      // none (one note in a one-octave range), a different item.
+      const statsFor = function (k) { return ctx.store.statsFor(MODE_ID, k); };
+      const prevSound = target ? targetMidis().join() : null;
+      for (let tries = 0; ; tries++) {
+        current = C.pickWeighted(items, statsFor, lastKey, null, tries < 8 ? REPEAT_WEIGHT : 0);
+        if (mode() === 'notes') {
+          const octs = octaves();
+          target = C.noteForPc(current.pc, octs[Math.floor(Math.random() * octs.length)]);
+        } else {
+          target = C.randomListeningChord(current, null, octaves());
+        }
+        if (targetMidis().join() !== prevSound || items.length < 2 && tries > 8 || tries > 20) break;
       }
+      lastKey = current.key;
       staffEl.replaceChildren(h('div', { class: 'mystery', text: '?' }));
       hideCompare();
       feedbackEl.textContent = t('hear.ask.' + mode());

@@ -145,20 +145,37 @@
   }
 
   // ---------- Adaptive picking ----------
-  // Weak (often missed or slow) items come up more often; unseen items get a small boost.
+  // Each item keeps a recent error rate (e) and a recent answer time in seconds (t), both
+  // moving averages in which every new answer counts for RECENT of the value: what you do now
+  // outweighs old mistakes, and an improvement shows within a few answers. An unseen item
+  // starts at the prior e = 0.5, between "mastered" (≈0) and "missed" (≈1), so new material
+  // comes up before things you already know, and every right answer lowers an item's weight.
+  const RECENT = 0.35;
+  const PRIOR_ERROR = 0.5;
+  // Stats saved before e/t existed: estimate them from the lifetime counts.
+  function recentOf(stat) {
+    const n = stat ? stat.c + stat.w : 0;
+    if (!n) return { e: PRIOR_ERROR, t: 0 };
+    return {
+      e: typeof stat.e === 'number' ? stat.e : (stat.w + PRIOR_ERROR) / (n + 1),
+      t: typeof stat.t === 'number' ? stat.t : stat.ms / n / 1000,
+    };
+  }
   function itemWeight(stat) {
-    if (!stat || stat.c + stat.w === 0) return 2;
-    const n = stat.c + stat.w;
-    const errorRate = (stat.w + 0.5) / (n + 1);
-    const avgSec = stat.ms / Math.max(1, stat.c + stat.w) / 1000;
-    const slowness = Math.min(2, Math.max(0, avgSec - 2) / 2);
-    return 1 + 6 * errorRate + slowness;
+    const r = recentOf(stat);
+    const slowness = Math.min(2, Math.max(0, r.t - 2) / 2); // slower than 2 s counts, up to +2
+    return 1 + 6 * r.e + slowness;
   }
 
-  function pickWeighted(items, statsFor, lastKey, rng) {
+  // Pick an item, weighted by itemWeight. The last item's weight is multiplied by repeatWeight:
+  // 0 (default) never asks it twice in a row, which suits exercises where an item is one exact
+  // question; the hearing tabs pass a fraction, since the same chord type on a new root is a
+  // new question (with only two types, never repeating would just alternate them).
+  function pickWeighted(items, statsFor, lastKey, rng, repeatWeight) {
     const r = rng || Math.random;
-    const pool = items.length > 1 ? items.filter(function (i) { return i.key !== lastKey; }) : items;
-    const weights = pool.map(function (i) { return itemWeight(statsFor(i.key)); });
+    const rep = repeatWeight || 0;
+    const pool = items.length > 1 && !rep ? items.filter(function (i) { return i.key !== lastKey; }) : items;
+    const weights = pool.map(function (i) { return itemWeight(statsFor(i.key)) * (i.key === lastKey && items.length > 1 ? rep : 1); });
     const total = weights.reduce(function (a, b) { return a + b; }, 0);
     let x = r() * total;
     for (let i = 0; i < pool.length; i++) {
@@ -215,6 +232,9 @@
         const md = mode(m);
         const s = md.items[itemKey] || (md.items[itemKey] = { c: 0, w: 0, ms: 0 });
         if (label) s.label = label;
+        const prev = recentOf(s), sec = Math.min(ms, 20000) / 1000;
+        s.e = prev.e + RECENT * ((correct ? 0 : 1) - prev.e);
+        s.t = s.c + s.w ? prev.t + RECENT * (sec - prev.t) : sec;
         if (correct) { s.c++; md.c++; } else { s.w++; md.w++; }
         s.ms += Math.min(ms, 20000);
         md.bestStreak = Math.max(md.bestStreak, streak || 0);
