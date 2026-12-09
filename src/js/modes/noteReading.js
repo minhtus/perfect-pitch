@@ -1,6 +1,7 @@
 // Note reading: a note appears on the staff; name it, or press the exact key.
 (function (root) {
   'use strict';
+  const t = root.I18n.t;
   const M = root.Music, C = root.Core, h = root.UI.h;
 
   const DEFAULTS = { clef: 'treble', range: 'beginner', accidentals: false, answerBy: 'name' };
@@ -8,7 +9,7 @@
   const FIELDS = [
     O.clef(),
     O.staffRange(),
-    O.answerBy([['name', 'Note name'], ['key', 'Exact key']]),
+    O.answerBy([['name', t('opt.answerBy.noteName')], ['key', t('opt.answerBy.exactKey')]]),
     O.accidentals(),
   ];
 
@@ -16,7 +17,7 @@
     let settings, items, current, lastKey, shownAt, locked, picker, piano, stats, staffEl, feedbackEl, timer;
     const board = root.UI.scoreboard(); // survives settings changes, so the session score is kept
 
-    function label(item) { return M.name(item.note, true) + ' (' + item.clef + ')'; }
+    function label(item) { return t('note.item', { note: M.name(item.note, true), clef: t('clef.' + item.clef) }); }
     function byKey() { return settings.answerBy === 'key'; }
 
     function mount(container) {
@@ -37,8 +38,8 @@
         h('p', {
           class: 'hint',
           text: byKey()
-            ? 'Press the exact key, in the right octave, on the keys below or on your piano. Middle C is labelled C4.'
-            : 'Answer with the buttons, your computer keys (C D E F G A B; Shift + letter = ♯), or any octave on the keys below / your piano.',
+            ? t('note.hint.key')
+            : t('note.hint.name'),
         }),
         pianoEl,
         stats.el
@@ -62,7 +63,7 @@
       current = C.pickWeighted(items, function (k) { return ctx.store.statsFor('note', k); }, lastKey);
       lastKey = current.key;
       Staff.render(staffEl, { clef: current.clef, notes: [current.note] });
-      feedbackEl.textContent = byKey() ? 'Press this key' : '';
+      feedbackEl.textContent = byKey() ? t('note.prompt.key') : '';
       feedbackEl.className = 'feedback';
       piano.clear();
       picker.reset();
@@ -76,7 +77,7 @@
       const target = M.midi(current.note);
       // Always sound the key you picked, in the octave of the note shown.
       ctx.audio.playNote(target - M.pitchClass(target) + pc);
-      finish(pc === M.pitchClass(target), 'you said ' + root.UI.pcLabel(pc));
+      finish(pc === M.pitchClass(target), t('feedback.youSaid', { answer: root.UI.pcLabel(pc) }));
     }
 
     function answerMidi(m) {
@@ -87,7 +88,7 @@
       let given = null;
       if (!ok && byKey()) {
         const pcName = C.hearNoteItems({ accidentals: true })[M.pitchClass(m)].label;
-        given = 'you pressed ' + pcName + (Math.floor(m / 12) - 1);
+        given = t('feedback.youPressed', { answer: pcName + (Math.floor(m / 12) - 1) });
       }
       finish(ok, given);
     }
@@ -102,11 +103,11 @@
       piano.mark(M.midi(current.note), 'good');
       const correctName = M.name(current.note, true);
       if (ok) {
-        feedbackEl.textContent = '✓ ' + correctName;
+        feedbackEl.textContent = t('feedback.right', { answer: correctName });
         feedbackEl.className = 'feedback good';
         timer = setTimeout(next, 700);
       } else {
-        feedbackEl.textContent = '✗ It was ' + correctName + (given ? ' (' + given + ')' : '');
+        feedbackEl.textContent = given ? t('feedback.wrongGiven', { answer: correctName, given: given }) : t('feedback.wrong', { answer: correctName });
         feedbackEl.className = 'feedback bad';
         timer = setTimeout(next, 1800);
       }
@@ -122,5 +123,5 @@
   }
 
   root.Modes = root.Modes || {};
-  root.Modes.note = { id: 'note', title: 'Read notes', create: create };
+  root.Modes.note = { id: 'note', title: t('tab.note'), create: create };
 })(window);

@@ -1,6 +1,8 @@
 // App shell: tabs, routing keyboard + MIDI input to the active exercise.
 (function (root) {
   'use strict';
+  const t = root.I18n.t;
+  root.I18n.apply(document); // static text in index.html (data-i18n)
   const store = root.Core.createStore();
   const ctx = { store: store, audio: root.PPAudio, midi: root.Input.Midi };
   const ORDER = ['note', 'chord', 'hearnote', 'listen'];
@@ -30,7 +32,7 @@
     b.type = 'button';
     b.role = 'tab';
     b.dataset.mode = id;
-    b.textContent = root.Modes[id].title;
+    b.textContent = t('tab.' + id);
     b.addEventListener('click', function () { show(id); });
     tabs.appendChild(b);
   });
@@ -52,7 +54,7 @@
 
   ctx.midi.on('on', function (m) { if (active && active.onMidiOn) active.onMidiOn(m); });
   ctx.midi.init(function (state, text) {
-    midiStatus.textContent = { connected: '● Piano', denied: '○ MIDI blocked', unsupported: '○ MIDI not supported' }[state] || '○ No piano';
+    midiStatus.textContent = t('midi.' + ({ connected: 1, denied: 1, unsupported: 1 }[state] ? state : 'none'));
     midiStatus.title = text;
     midiStatus.className = 'midi-status ' + state;
   });

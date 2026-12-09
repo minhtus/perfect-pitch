@@ -5,6 +5,7 @@
 // By ear, enharmonic spellings are equivalent (F♯ = G♭), so answers compare pitch classes.
 (function (root) {
   'use strict';
+  const t = root.I18n.t;
   const M = root.Music, C = root.Core, h = root.UI.h;
 
   const O = root.Options;
@@ -14,7 +15,7 @@
       defaults: { range: '1', answerBy: 'name', accidentals: false },
       fields: [
         O.octaveRange(),
-        O.answerBy([['name', 'Note name'], ['key', 'Exact key']]),
+        O.answerBy([['name', t('opt.answerBy.noteName')], ['key', t('opt.answerBy.exactKey')]]),
         O.accidentals(),
       ],
       renames: { blackKeys: ['accidentals'], wideRange: ['range', function (v) { return v ? '3' : '1'; }] },
@@ -23,7 +24,7 @@
       defaults: { range: '1', answerBy: 'type', qualities: ['maj', 'min'], inversions: false, playback: 'block' },
       fields: [
         O.octaveRange(),
-        O.answerBy([['type', 'Chord type'], ['exact', 'Exact chord']]),
+        O.answerBy([['type', t('opt.answerBy.chordType')], ['exact', t('opt.answerBy.exactChord')]]),
         O.chordTypes(),
         O.inversions(),
         O.playback(),
@@ -76,8 +77,8 @@
     }
 
     // question: true for the question itself (the only sound that locks).
-    function play(t, question) {
-      const ms = t.notes ? t.notes.map(M.midi) : [M.midi(t)];
+    function play(x, question) { // x: a note or a chord
+      const ms = x.notes ? x.notes.map(M.midi) : [M.midi(x)];
       sound(ms, ms.length > 1 ? {
         arpeggio: settings.playback !== 'block',
         thenBlock: settings.playback === 'both',
@@ -92,21 +93,22 @@
       yoursForCompare = yours || null;
       hearCorrectBtn.classList.remove('ghost');
       nextBtn.classList.remove('ghost');
-      hearYoursBtn.title = yourLabel ? 'Hear ' + yourLabel : ''; // label stays "Hear yours" so the row never re-wraps
+      hearYoursBtn.title = yourLabel ? t('hear.yoursTitle', { answer: yourLabel }) : ''; // label stays "Hear yours" so the row never re-wraps
       hearYoursBtn.classList.toggle('ghost', !yours);
     }
 
     function goNext() { // Next button / Enter: only when nothing is sounding
       if (!isBusy()) next(true);
     }
-    function describe(t) {
-      if (!t.notes) return C.hearNoteItems({ accidentals: true })[M.pitchClass(M.midi(t))].label + ' (' + M.name(t, true) + ')';
-      return M.chordName(t) + ' · ' + M.QUALITIES[t.quality].label + (t.inversion ? ' · ' + M.INVERSION_LABELS[t.inversion] : '');
+    function describe(x) { // x: a note or a chord
+      if (!x.notes) return C.hearNoteItems({ accidentals: true })[M.pitchClass(M.midi(x))].label + ' (' + M.name(x, true) + ')';
+      return M.chordName(x) + ' · ' + M.QUALITIES[x.quality].label + (x.inversion ? ' · ' + M.INVERSION_LABELS[x.inversion] : '');
     }
     function label(item) {
       if (item.label) return item.label;
-      return M.QUALITIES[item.quality].label + (item.inversion ? ' (' + M.INVERSION_LABELS[item.inversion] + ')' : '') +
-        (mode() === 'exact' ? ', exact' : '');
+      const q = M.QUALITIES[item.quality].label;
+      const base = item.inversion ? t('hear.itemInv', { quality: q, inversion: M.INVERSION_LABELS[item.inversion] }) : t('hear.item', { quality: q });
+      return mode() === 'exact' ? t('hear.itemExact', { item: base }) : base;
     }
 
     function mount(container) {
@@ -120,18 +122,18 @@
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });
       // Two centred rows: [Play again · Reference C] on top, [Hear correct · Hear yours · Next] below.
       // The result row only shows after a miss, but always keeps its place (no layout shift).
-      hearCorrectBtn = h('button', { type: 'button', class: 'secondary-btn ghost', onclick: function () { play(target); } }, ['Hear correct']);
-      hearYoursBtn = h('button', { type: 'button', class: 'secondary-btn ghost', onclick: function () { if (yoursForCompare) play(yoursForCompare); } }, ['Hear yours']);
-      nextBtn = h('button', { type: 'button', class: 'primary-btn ghost', onclick: goNext }, ['Next →']);
+      hearCorrectBtn = h('button', { type: 'button', class: 'secondary-btn ghost', onclick: function () { play(target); } }, [t('hear.correct')]);
+      hearYoursBtn = h('button', { type: 'button', class: 'secondary-btn ghost', onclick: function () { if (yoursForCompare) play(yoursForCompare); } }, [t('hear.yours')]);
+      nextBtn = h('button', { type: 'button', class: 'primary-btn ghost', onclick: goNext }, [t('hear.next')]);
       answersEl = h('div', { class: 'answers' });
       hintEl = h('p', { class: 'hint' });
-      playBtn = h('button', { type: 'button', class: 'play-btn', onclick: onPlay }, ['▶ Start']);
+      playBtn = h('button', { type: 'button', class: 'play-btn', onclick: onPlay }, [t('hear.start')]);
       const refBtn = h('button', {
-        type: 'button', class: 'secondary-btn', title: 'Hear middle C to get your bearings',
+        type: 'button', class: 'secondary-btn', title: t('hear.referenceTitle'),
         onclick: function () { sound([60], { duration: 1.2 }); },
-      }, ['Reference C']);
+      }, [t('hear.reference')]);
       const pianoEl = h('div', { class: 'piano-scroll' });
-      checkWrap = h('div', { class: 'center check-wrap' }, [h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check chord'])]);
+      checkWrap = h('div', { class: 'center check-wrap' }, [h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, [t('ui.checkChord')])]);
       const usesPiano = mode() !== 'type';
 
       // replaceChildren would print an empty (null) slot as the text "null", so drop empty slots.
@@ -176,18 +178,18 @@
       }));
       if (m === 'type') {
         answersEl.replaceChildren(qualityRow);
-        hintEl.textContent = 'Space = play again · number keys = answer · Enter = next';
+        hintEl.textContent = t('hear.hint.type');
       } else if (m === 'exact') {
         // Same one-click chord-name grid as Read chords (heard roots can be any of the 12 keys).
         grid = root.UI.chordGrid({ qualities: settings.qualities, accidentals: true, onPick: answerExact });
         answersEl.replaceChildren(grid.el);
-        hintEl.textContent = 'Click the chord name (keyboard: row number, then letter). Or find the chord on the keys below and press Check chord, or play it on your piano. Space = play again.';
+        hintEl.textContent = t('hear.hint.exact');
       } else {
         picker = root.UI.noteButtons({ accidentals: settings.accidentals, onPick: answerNoteName });
         answersEl.replaceChildren(exactKey() ? '' : picker.el);
         hintEl.textContent = exactKey()
-          ? 'Press the exact key you heard, in the right octave, on the keys below or your piano (middle C = C4). Space = play again.'
-          : 'Name the note (C D E F G A B keys; Shift + letter = ♯) or press it in any octave on the keys below / your piano. Space = play again.';
+          ? t('hear.hint.noteKey')
+          : t('hear.hint.noteName');
       }
     }
 
@@ -195,7 +197,7 @@
       locked = true;
       staffEl.replaceChildren();
       hideCompare();
-      feedbackEl.textContent = 'Press Start, listen, then answer.';
+      feedbackEl.textContent = t('hear.idle');
       feedbackEl.className = 'feedback';
       board.draw(ctx.store.summary(MODE_ID).bestStreak);
     }
@@ -221,9 +223,9 @@
       }
       staffEl.replaceChildren(h('div', { class: 'mystery', text: '?' }));
       hideCompare();
-      feedbackEl.textContent = mode() === 'notes' ? 'Which note is it?' : mode() === 'exact' ? 'Which chord is it?' : 'Which chord type is it?';
+      feedbackEl.textContent = t('hear.ask.' + mode());
       feedbackEl.className = 'feedback';
-      playBtn.textContent = '↻ Play again';
+      playBtn.textContent = t('hear.again');
       Array.prototype.forEach.call(qualityRow.children, function (b) { b.classList.remove('good', 'bad'); });
       if (picker) picker.reset();
       if (grid) grid.reset();
@@ -283,7 +285,7 @@
     function checkSelected() {
       if (locked || isBusy() || mode() !== 'exact' || selectedKeys.size === 0) return;
       const played = Array.from(selectedKeys);
-      finish(M.matchesChord(played, target), { notes: played.map(function (m) { return C.noteForPc(M.pitchClass(m), Math.floor(m / 12) - 1); }) }, 'the keys you picked', played);
+      finish(M.matchesChord(played, target), { notes: played.map(function (m) { return C.noteForPc(M.pitchClass(m), Math.floor(m / 12) - 1); }) }, t('hear.yourKeys'), played);
     }
 
     function onMidiOn(m) {
@@ -295,7 +297,7 @@
       settleTimer = setTimeout(function () {
         const held = Array.from(ctx.midi.held);
         if (held.length >= target.notes.length && !locked) {
-          finish(M.matchesChord(held, target), null, 'what you played', held);
+          finish(M.matchesChord(held, target), null, t('hear.yourPlaying'), held);
         }
       }, SETTLE_MS);
     }
@@ -328,11 +330,11 @@
         tm.forEach(function (m) { piano.mark(m, 'good'); });
       }
       if (ok) {
-        feedbackEl.textContent = '✓ ' + describe(target);
+        feedbackEl.textContent = t('feedback.right', { answer: describe(target) });
         feedbackEl.className = 'feedback good';
         timer = setTimeout(function () { timer = afterPlayback(function () { next(true); }); }, 1300);
       } else {
-        feedbackEl.textContent = '✗ It was ' + describe(target);
+        feedbackEl.textContent = t('feedback.wrong', { answer: describe(target) });
         feedbackEl.className = 'feedback bad';
         showCompare(yours, yourLabel);
         refreshBusy();
@@ -362,6 +364,6 @@
 
   root.Modes = root.Modes || {};
   // 'listen' keeps its id so existing chord-hearing progress stays.
-  root.Modes.listen = { id: 'listen', title: 'Hear chords', create: function (ctx) { return create(ctx, 'listen', 'chords'); } };
-  root.Modes.hearnote = { id: 'hearnote', title: 'Hear notes', create: function (ctx) { return create(ctx, 'hearnote', 'notes'); } };
+  root.Modes.listen = { id: 'listen', title: t('tab.listen'), create: function (ctx) { return create(ctx, 'listen', 'chords'); } };
+  root.Modes.hearnote = { id: 'hearnote', title: t('tab.hearnote'), create: function (ctx) { return create(ctx, 'hearnote', 'notes'); } };
 })(window);

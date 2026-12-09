@@ -56,6 +56,7 @@ Web Audio (sound), Web MIDI (digital piano), SVG (staff), localStorage (progress
 
 Source lives in `src/`:
 
+- `js/i18n.js`, `js/locales/en.js`: every user-visible string (see Translations below)
 - `js/music.js`: note/chord spelling, MIDI numbers, staff positions
 - `js/core.js`: exercise item lists, adaptive picking, saved stats/settings
 - `js/staff.js`: SVG staff rendering
@@ -64,6 +65,16 @@ Source lives in `src/`:
 - `js/options.js`: shared settings fields (Clef, Range, Answer by, ♯ and ♭, Chord types…) used by every tab
 - `js/modes/*.js`: the four exercises
 - `fonts/NotoMusic-music.woff2`: music symbols from [Noto Music](https://fonts.google.com/noto/specimen/Noto+Music) (SIL Open Font License 1.1, see `fonts/OFL.txt`)
+
+## Translations
+
+All text goes through `I18n.t('key', { placeholders })`; the English strings live in
+`src/js/locales/en.js`. To add a language, copy that file to `locales/<code>.js` (for example
+`vi.js`), translate the values (keep the keys and `{placeholders}`), register it under its code
+in the last lines and add its `<script>` after `en.js` in `src/index.html`. Missing keys fall back
+to English. The language comes from `?lang=<code>`, then the saved choice, then the browser.
+Note names (C, C♯/D♭) and chord symbols (Cm, C°7) are notation and are not translated.
+`pnpm test` fails if the code uses a key that `en.js` lacks, or `en.js` has unused keys.
 
 ## Later
 

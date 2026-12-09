@@ -1,7 +1,7 @@
 // Input sources: on-screen piano keyboard and Web MIDI (a real digital piano over USB).
 (function (root) {
   'use strict';
-  const M = root.Music;
+  const M = root.Music, t = root.I18n.t;
   const BLACK = { 1: true, 3: true, 6: true, 8: true, 10: true };
 
   // ---------- On-screen piano ----------
@@ -52,7 +52,7 @@
         }
         wi++;
       }
-      k.setAttribute('aria-label', 'Piano key ' + m);
+      k.setAttribute('aria-label', t('piano.key', { midi: m }));
       k.addEventListener('pointerdown', function (e) {
         if (e.pointerType === 'touch') { // decide on release: the touch may be a scroll
           touch = { id: e.pointerId, x: e.clientX, y: e.clientY, key: k };
@@ -104,7 +104,7 @@
     init: function (onStatus) {
       Midi.onStatus = onStatus;
       if (!navigator.requestMIDIAccess) {
-        Midi.setStatus('unsupported', 'MIDI not supported in this browser (use Chrome or Edge)');
+        Midi.setStatus('unsupported', t('midi.detail.unsupported'));
         return;
       }
       navigator.requestMIDIAccess().then(function (access) {
@@ -114,13 +114,13 @@
             input.onmidimessage = Midi.handle;
             names.push(input.name);
           });
-          if (names.length) Midi.setStatus('connected', 'Piano connected: ' + names.join(', '));
-          else Midi.setStatus('none', 'No piano connected (on-screen keys work)');
+          if (names.length) Midi.setStatus('connected', t('midi.detail.connected', { names: names.join(', ') }));
+          else Midi.setStatus('none', t('midi.detail.none'));
         };
         access.onstatechange = refresh;
         refresh();
       }, function () {
-        Midi.setStatus('denied', 'MIDI access was blocked');
+        Midi.setStatus('denied', t('midi.detail.denied'));
       });
     },
 

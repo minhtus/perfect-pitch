@@ -4,6 +4,7 @@
 // Like Read notes, the name mode also accepts the chord played on the piano in any voicing/octave.
 (function (root) {
   'use strict';
+  const t = root.I18n.t;
   const M = root.Music, C = root.Core, h = root.UI.h, O = root.Options;
 
   const DEFAULTS = {
@@ -12,7 +13,7 @@
   const FIELDS = [
     O.clef(),
     O.staffRange(),
-    O.answerBy([['name', 'Chord name'], ['key', 'Exact keys']]),
+    O.answerBy([['name', t('opt.answerBy.chordName')], ['key', t('opt.answerBy.exactKeys')]]),
     O.chordTypes(),
     O.inversions(),
     O.accidentals(),
@@ -28,7 +29,8 @@
     function midis(chord) { return chord.notes.map(M.midi); }
     function spelled(chord) { return chord.notes.map(function (n) { return M.name(n); }).join(' – '); }
     function label(item) {
-      return M.chordName(item.chord) + (item.chord.inversion ? ' (' + M.INVERSION_LABELS[item.chord.inversion] + ')' : '') + ', ' + item.clef;
+      const v = { chord: M.chordName(item.chord), inversion: M.INVERSION_LABELS[item.chord.inversion], clef: t('clef.' + item.clef) };
+      return t(item.chord.inversion ? 'chord.itemInv' : 'chord.item', v);
     }
     function sameSet(a, b) {
       const x = a.slice().sort(), y = b.slice().sort();
@@ -48,7 +50,7 @@
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });
       const answers = h('div', { class: 'answers' });
       const pianoEl = h('div', { class: 'piano-scroll' + (byKey() ? ' piano-main' : '') });
-      const checkBtn = h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, ['Check chord']);
+      const checkBtn = h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, [t('ui.checkChord')]);
 
       container.replaceChildren(
         root.UI.settingsForm(FIELDS, settings, function (s) { ctx.store.setSettings('chord', s); mount(container); }),
@@ -56,8 +58,8 @@
         h('p', {
           class: 'hint',
           text: byKey()
-            ? 'Press exactly the notes shown, in the right octave: click the keys below and press Check chord (or Enter), or play them on your piano.'
-            : 'Click the chord name. Keyboard: the row number (1 = top row), then the letter (Shift + letter = ♯). The chord played on the keys below or your piano, any octave, also counts.',
+            ? t('chord.hint.key')
+            : t('chord.hint.name'),
         }),
         pianoEl,
         h('div', { class: 'center' }, [checkBtn]),
@@ -86,7 +88,7 @@
       current = C.pickWeighted(items, function (k) { return ctx.store.statsFor('chord', k); }, lastKey);
       lastKey = current.key;
       Staff.render(staffEl, { clef: current.clef, notes: current.chord.notes });
-      feedbackEl.textContent = byKey() ? 'Press these keys' : '';
+      feedbackEl.textContent = byKey() ? t('chord.prompt.key') : '';
       feedbackEl.className = 'feedback';
       piano.clear();
       if (grid) grid.reset();
@@ -101,7 +103,7 @@
       const ok = pc === rootPc && q === current.chord.quality;
       grid.mark(rootPc, current.chord.quality, 'good');
       if (!ok) grid.mark(pc, q, 'bad');
-      finish(ok, 'you said ' + root.UI.pcLabel(pc) + ' ' + M.QUALITIES[q].label.toLowerCase());
+      finish(ok, t('chord.youSaid', { root: root.UI.pcLabel(pc), quality: M.QUALITIES[q].label.toLocaleLowerCase(root.I18n.locale()) }));
     }
 
     function toggleKey(m) {
@@ -153,11 +155,11 @@
       const answer = M.chordName(current.chord) + '  ·  ' + spelled(current.chord) +
         (current.chord.inversion ? '  ·  ' + M.INVERSION_LABELS[current.chord.inversion] : '');
       if (ok) {
-        feedbackEl.textContent = '✓ ' + answer;
+        feedbackEl.textContent = t('feedback.right', { answer: answer });
         feedbackEl.className = 'feedback good';
         timer = setTimeout(next, 1100);
       } else {
-        feedbackEl.textContent = '✗ It was ' + answer + (given ? ' (' + given + ')' : '');
+        feedbackEl.textContent = given ? t('feedback.wrongGiven', { answer: answer, given: given }) : t('feedback.wrong', { answer: answer });
         feedbackEl.className = 'feedback bad';
         timer = setTimeout(next, 2600);
       }
@@ -179,5 +181,5 @@
   }
 
   root.Modes = root.Modes || {};
-  root.Modes.chord = { id: 'chord', title: 'Read chords', create: create };
+  root.Modes.chord = { id: 'chord', title: t('tab.chord'), create: create };
 })(window);

@@ -1,6 +1,7 @@
 // Tiny DOM helpers shared by the exercise modes.
 (function (root) {
   'use strict';
+  const t = root.I18n.t;
 
   function h(tag, attrs, children) {
     const e = document.createElement(tag);
@@ -17,6 +18,19 @@
       e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
     });
     return e;
+  }
+
+  // A translated sentence with elements in it: tNodes('score.best', { value: h('b', …) }).
+  // String values are filled in as text; element values are placed where their {placeholder} is,
+  // so each language can put them in its own word order.
+  function tNodes(key, vars) {
+    const marks = {}, plain = {};
+    Object.keys(vars).forEach(function (k) {
+      if (typeof vars[k] === 'object') marks[k] = vars[k]; else plain[k] = vars[k];
+    });
+    Object.keys(marks).forEach(function (k) { plain[k] = '\u0000' + k + '\u0000'; });
+    return t(key, plain).split('\u0000').map(function (part, i) { return i % 2 ? marks[part] : part; })
+      .filter(function (part) { return part !== ''; });
   }
 
   // Which multi-select dropdown is open, so it survives the tab re-rendering after a change.
@@ -105,7 +119,7 @@
       } else if (opts.accidentals) {
         b = h('button', {
           type: 'button', class: 'answer-btn note-btn black',
-          'aria-label': k[1] + sfx + ' or ' + k[2] + sfx, onclick: function () { opts.onPick(pc); },
+          'aria-label': t('ui.either', { a: k[1] + sfx, b: k[2] + sfx }), onclick: function () { opts.onPick(pc); },
         }, [h('span', { text: k[1] + sfx }), h('span', { text: k[2] + sfx })]);
       } else {
         continue;
@@ -151,7 +165,7 @@
         accidentals: opts.accidentals, suffix: M.QUALITIES[q].suffix, long: long,
         onPick: function (pc) { opts.onPick(pc, q); },
       });
-      const row = h('div', { class: 'chord-row', title: M.QUALITIES[q].label + ' (key ' + (i + 1) + ')' }, [buttons.el]);
+      const row = h('div', { class: 'chord-row', title: t('ui.chordRow', { quality: M.QUALITIES[q].label, n: i + 1 }) }, [buttons.el]);
       el.appendChild(row);
       return { q: q, buttons: buttons, el: row };
     });
@@ -187,9 +201,9 @@
     const s = { correct: 0, total: 0, streak: 0 };
     function draw(best) {
       el.replaceChildren(
-        h('span', { class: 'sb-item' }, [h('b', { text: s.correct + '/' + s.total }), ' correct']),
-        h('span', { class: 'sb-item' }, [h('b', { text: String(s.streak) }), ' streak']),
-        h('span', { class: 'sb-item muted' }, ['best ', h('b', { text: String(best || 0) })])
+        h('span', { class: 'sb-item' }, tNodes('score.correct', { value: h('b', { text: s.correct + '/' + s.total }) })),
+        h('span', { class: 'sb-item' }, tNodes('score.streak', { value: h('b', { text: String(s.streak) }) })),
+        h('span', { class: 'sb-item muted' }, tNodes('score.best', { value: h('b', { text: String(best || 0) }) }))
       );
     }
     return {
@@ -206,32 +220,32 @@
 
   function statsPanel(store, modeId) {
     const body = h('div', { class: 'stats-body' });
-    const panel = h('details', { class: 'stats' }, [h('summary', { text: 'Your progress' }), body]);
+    const panel = h('details', { class: 'stats' }, [h('summary', { text: t('stats.title') }), body]);
     function draw() {
       const s = store.summary(modeId);
       const pct = s.accuracy == null ? '–' : Math.round(s.accuracy * 100) + '%';
-      const avg = s.avgSec == null ? '–' : s.avgSec.toFixed(1) + 's';
+      const avg = s.avgSec == null ? '–' : t('stats.seconds', { value: s.avgSec.toFixed(1) });
       body.replaceChildren(
         h('div', { class: 'stat-grid' }, [
-          stat('Answered', String(s.total)), stat('Accuracy', pct), stat('Avg time', avg),
-          stat('Today', String(s.today)), stat('Best streak', String(s.bestStreak)),
+          stat(t('stats.answered'), String(s.total)), stat(t('stats.accuracy'), pct), stat(t('stats.avgTime'), avg),
+          stat(t('stats.today'), String(s.today)), stat(t('stats.bestStreak'), String(s.bestStreak)),
         ]),
         s.weakest.length
           ? h('div', { class: 'weakest' }, [
-            h('h4', { text: 'Needs work (shown more often)' }),
+            h('h4', { text: t('stats.needsWork') }),
             h('ul', {}, s.weakest.map(function (w) {
-              return h('li', {}, [h('span', { text: w.label || w.key }), h('span', { class: 'muted', text: w.c + '✓ ' + w.w + '✗' })]);
+              return h('li', {}, [h('span', { text: w.label || w.key }), h('span', { class: 'muted', text: t('stats.rightWrong', { right: w.c, wrong: w.w }) })]);
             })),
           ])
-          : h('p', { class: 'muted', text: 'Missed items will show up here.' }),
+          : h('p', { class: 'muted', text: t('stats.empty') }),
         h('button', {
           type: 'button', class: 'link-btn',
           onclick: function () {
             if (resetArmed) { store.resetMode(modeId); resetArmed = false; draw(); return; }
             resetArmed = true;
-            this.textContent = 'Click again to erase progress for this exercise';
+            this.textContent = t('stats.resetConfirm');
           },
-        }, ['Reset progress'])
+        }, [t('stats.reset')])
       );
     }
     let resetArmed = false;
@@ -250,5 +264,5 @@
   }
   function M() { return root.Music; }
 
-  root.UI = { h, settingsForm, noteButtons, chordGrid, pcLabel, scoreboard, statsPanel, pianoRange };
+  root.UI = { h, tNodes, settingsForm, noteButtons, chordGrid, pcLabel, scoreboard, statsPanel, pianoRange };
 })(window);

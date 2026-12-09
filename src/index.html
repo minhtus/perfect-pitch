@@ -3,18 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Perfect Pitch</title>
-  <meta name="description" content="Free piano trainer: read notes and chords, train your ear for chords.">
+  <title data-i18n="app.title">Perfect Pitch</title>
+  <meta name="description" content="Free piano trainer: read notes and chords, train your ear for notes and chords." data-i18n-attr="content:app.description">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="top">
-    <h1 class="brand">Perfect Pitch</h1>
-    <nav id="tabs" class="tabs" role="tablist" aria-label="Exercises"></nav>
-    <span id="midi-status" class="midi-status">○ No piano</span>
+    <h1 class="brand" data-i18n="app.title">Perfect Pitch</h1>
+    <nav id="tabs" class="tabs" role="tablist" aria-label="Exercises" data-i18n-attr="aria-label:app.tabs"></nav>
+    <span id="midi-status" class="midi-status" data-i18n="midi.none">○ No piano</span>
   </header>
   <main id="main" class="main"></main>
 
+  <script src="js/i18n.js"></script>
+  <script src="js/locales/en.js"></script>
   <script src="js/music.js"></script>
   <script src="js/core.js"></script>
   <script src="js/audio.js"></script>

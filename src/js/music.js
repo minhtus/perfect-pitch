@@ -2,6 +2,7 @@
 // Works as a classic browser script (window.Music) and as a CommonJS module (tests).
 (function (root) {
   'use strict';
+  const t = (typeof module !== 'undefined' && module.exports ? require('./i18n.js') : root.I18n).t;
 
   const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
   const NATURAL = [0, 2, 4, 5, 7, 9, 11];
@@ -43,18 +44,18 @@
 
   // Each interval: [letter steps above root, semitones above root].
   const QUALITIES = {
-    maj: { label: 'Major', suffix: '', intervals: [[0, 0], [2, 4], [4, 7]] },
-    min: { label: 'Minor', suffix: 'm', intervals: [[0, 0], [2, 3], [4, 7]] },
-    dim: { label: 'Diminished', suffix: '°', intervals: [[0, 0], [2, 3], [4, 6]] },
-    aug: { label: 'Augmented', suffix: '+', intervals: [[0, 0], [2, 4], [4, 8]] },
-    maj7: { label: 'Major 7th', suffix: 'maj7', intervals: [[0, 0], [2, 4], [4, 7], [6, 11]] },
-    dom7: { label: 'Dominant 7th', suffix: '7', intervals: [[0, 0], [2, 4], [4, 7], [6, 10]] },
-    min7: { label: 'Minor 7th', suffix: 'm7', intervals: [[0, 0], [2, 3], [4, 7], [6, 10]] },
-    hdim7: { label: 'Half-dim 7th', suffix: 'ø7', intervals: [[0, 0], [2, 3], [4, 6], [6, 10]] },
-    dim7: { label: 'Diminished 7th', suffix: '°7', intervals: [[0, 0], [2, 3], [4, 6], [6, 9]] },
+    maj: { label: t('quality.maj'), suffix: '', intervals: [[0, 0], [2, 4], [4, 7]] },
+    min: { label: t('quality.min'), suffix: 'm', intervals: [[0, 0], [2, 3], [4, 7]] },
+    dim: { label: t('quality.dim'), suffix: '°', intervals: [[0, 0], [2, 3], [4, 6]] },
+    aug: { label: t('quality.aug'), suffix: '+', intervals: [[0, 0], [2, 4], [4, 8]] },
+    maj7: { label: t('quality.maj7'), suffix: 'maj7', intervals: [[0, 0], [2, 4], [4, 7], [6, 11]] },
+    dom7: { label: t('quality.dom7'), suffix: '7', intervals: [[0, 0], [2, 4], [4, 7], [6, 10]] },
+    min7: { label: t('quality.min7'), suffix: 'm7', intervals: [[0, 0], [2, 3], [4, 7], [6, 10]] },
+    hdim7: { label: t('quality.hdim7'), suffix: 'ø7', intervals: [[0, 0], [2, 3], [4, 6], [6, 10]] },
+    dim7: { label: t('quality.dim7'), suffix: '°7', intervals: [[0, 0], [2, 3], [4, 6], [6, 9]] },
   };
 
-  const INVERSION_LABELS = ['Root position', '1st inversion', '2nd inversion', '3rd inversion'];
+  const INVERSION_LABELS = [0, 1, 2, 3].map(function (i) { return t('inversion.' + i); });
 
   function buildChord(rootNote, quality, inversion) {
     const q = QUALITIES[quality];
