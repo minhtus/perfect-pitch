@@ -15,7 +15,6 @@
     O.staffRange(),
     O.answerBy([['name', t('opt.answerBy.chordName')], ['key', t('opt.answerBy.exactKeys')]]),
     O.chordTypes(),
-    O.sevenths(),
     O.inversions(),
     O.accidentals(),
   ];
@@ -46,7 +45,7 @@
       });
       if (settings.answerBy !== 'key') settings.answerBy = 'name';      // old 'choices' / 'build'
       if (settings.range === 'normal') settings.range = 'ledger';      // old range name
-      O.withChordTypes(settings);
+      O.withChordTypes(settings, ctx.store);
       stats = root.UI.statsPanel(ctx.store, 'chord');
       staffEl = h('div', { class: 'staff-wrap' });
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });
@@ -55,7 +54,7 @@
       const checkBtn = h('button', { type: 'button', class: 'secondary-btn', onclick: checkSelected }, [t('ui.checkChord')]);
 
       container.replaceChildren(
-        root.UI.settingsForm(FIELDS, settings, function (s) { ctx.store.setSettings('chord', s); mount(container); }),
+        root.UI.settingsForm(FIELDS, settings, function (s) { ctx.store.setSettings('chord', O.saveChordTypes(s, ctx.store)); mount(container); }),
         h('div', { class: 'card' }, [board.el, staffEl, feedbackEl, answers]),
         h('p', {
           class: 'hint',

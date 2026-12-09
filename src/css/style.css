@@ -152,6 +152,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .multi-opt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
 .multi-opt:hover { background: var(--bg); }
 .multi-opt input { margin: 0; accent-color: var(--accent); }
+.multi-opt.sep { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; padding-top: 8px; }
 
 /* ---------- Scoreboard / feedback ---------- */
 .scoreboard { display: flex; gap: 16px; font-size: 14px; justify-content: center; color: var(--text); }

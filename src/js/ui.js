@@ -42,7 +42,8 @@
     }
   });
 
-  // fields: [{ key, label, type: 'select'|'check'|'multi', options: [[value, label]] }]
+  // fields: [{ key, label, type: 'select'|'check'|'multi', options: [[value, label, class?]] }]
+  // A multi field may have valid(set): a change that makes it false is undone.
   function settingsForm(fields, values, onChange) {
     const form = h('form', { class: 'settings', onsubmit: function (e) { e.preventDefault(); } });
     fields.forEach(function (f) {
@@ -78,13 +79,13 @@
               const set = f.options.map(function (x) { return x[0]; }).filter(function (v) {
                 return v === o[0] ? cb.checked : values[f.key].indexOf(v) >= 0;
               });
-              if (!set.length) { cb.checked = true; return; } // keep at least one
+              if (!set.length || (f.valid && !f.valid(set))) { cb.checked = true; return; } // keep at least one
               values[f.key] = set;
               openMulti = f.key; // stay open while the tab re-renders
               onChange(values);
             },
           });
-          menu.appendChild(h('label', { class: 'multi-opt' }, [cb, h('span', { text: o[1] })]));
+          menu.appendChild(h('label', { class: 'multi-opt' + (o[2] ? ' ' + o[2] : '') }, [cb, h('span', { text: o[1] })]));
         });
         dd.appendChild(menu);
         dd.addEventListener('toggle', function () { openMulti = dd.open ? f.key : null; });

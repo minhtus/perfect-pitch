@@ -5,6 +5,8 @@
   const M = root.Music, t = root.I18n.t;
 
   const TRIAD_OPTIONS = M.TRIADS.map(function (q) { return [q, M.QUALITIES[q].label]; });
+  const SEVENTHS = '7ths';         // the "+ 7ths" item in the chord types checklist
+  const SHARED = 'chordTypes';     // settings shared by every chord tab
 
   const Options = {
     clef: function () {
@@ -36,27 +38,46 @@
       return { key: 'accidentals', label: t('opt.accidentals'), type: 'check' };
     },
 
-    // Chord types are picked as triads plus "Add 7ths"; settings.qualities (what the exercises
-    // use) is worked out from them by withChordTypes.
+    // Chord types: the triads, plus "+ 7ths" (the 7th chords built on them), in one checklist.
+    // Shared by Read chords and Hear chords (see withChordTypes / saveChordTypes).
     chordTypes: function () {
-      return { key: 'triads', label: t('opt.chordTypes'), type: 'multi', options: TRIAD_OPTIONS };
+      return {
+        key: 'types', label: t('opt.chordTypes'), type: 'multi',
+        options: TRIAD_OPTIONS.concat([[SEVENTHS, t('opt.sevenths'), 'sep']]),
+        valid: function (set) { return set.some(function (v) { return v !== SEVENTHS; }); }, // at least one triad
+      };
     },
 
-    sevenths: function () {
-      return { key: 'sevenths', label: t('opt.sevenths'), type: 'check' };
-    },
-
-    // Fill settings.qualities from triads + sevenths. Settings saved before these existed only
-    // have qualities: keep the same triads, and turn 7ths on if any 7th chord was picked.
-    withChordTypes: function (settings) {
-      if (!Array.isArray(settings.triads)) {
-        const old = settings.qualities || ['maj', 'min'];
-        settings.triads = M.TRIADS.filter(function (tr) { return old.some(function (q) { return M.QUALITIES[q] && M.QUALITIES[q].triad === tr; }); });
-        settings.sevenths = old.some(function (q) { return M.QUALITIES[q] && M.QUALITIES[q].seventh !== 'none'; });
+    // Fill settings.types (the checklist) and settings.qualities (what the exercise uses) from the
+    // shared choice. The first time, it comes from this tab's older saved settings: triads +
+    // sevenths (v0.2), or qualities (before), turning 7ths on if any 7th chord was picked.
+    withChordTypes: function (settings, store) {
+      let shared = store.getSettings(SHARED, {});
+      if (!Array.isArray(shared.triads)) {
+        let triads = settings.triads, sevenths = settings.sevenths;
+        if (!Array.isArray(triads)) {
+          const old = settings.qualities || ['maj', 'min'];
+          triads = M.TRIADS.filter(function (tr) { return old.some(function (q) { return M.QUALITIES[q] && M.QUALITIES[q].triad === tr; }); });
+          sevenths = old.some(function (q) { return M.QUALITIES[q] && M.QUALITIES[q].seventh !== 'none'; });
+        }
+        shared = { triads: triads.length ? triads : ['maj'], sevenths: !!sevenths };
+        store.setSettings(SHARED, shared);
       }
-      if (!settings.triads.length) settings.triads = ['maj'];
-      settings.sevenths = !!settings.sevenths;
-      settings.qualities = M.chordTypes(settings.triads, settings.sevenths);
+      ['triads', 'sevenths'].forEach(function (k) { delete settings[k]; });
+      settings.types = shared.triads.concat(shared.sevenths ? [SEVENTHS] : []);
+      settings.qualities = M.chordTypes(shared.triads, shared.sevenths);
+      return settings;
+    },
+
+    // Before a tab saves its settings: store the checklist as the shared choice (both tabs read
+    // it), and keep it out of the tab's own settings.
+    saveChordTypes: function (settings, store) {
+      const types = settings.types || [];
+      store.setSettings(SHARED, {
+        triads: M.TRIADS.filter(function (tr) { return types.indexOf(tr) >= 0; }),
+        sevenths: types.indexOf(SEVENTHS) >= 0,
+      });
+      ['types', 'qualities', 'triads', 'sevenths'].forEach(function (k) { delete settings[k]; });
       return settings;
     },
 

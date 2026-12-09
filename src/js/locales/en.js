@@ -49,7 +49,7 @@
     'opt.answerBy.exactChord': 'Exact chord',
     'opt.accidentals': '♯ and ♭',
     'opt.chordTypes': 'Chord types',
-    'opt.sevenths': 'Add 7ths',
+    'opt.sevenths': '+ 7ths',
     'opt.inversions': 'Inversions',
     'opt.playback': 'Play as',
     'opt.playback.block': 'Block',
