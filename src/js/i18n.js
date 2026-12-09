@@ -5,7 +5,8 @@
 // Not translated: note names (C, C♯/D♭) and chord symbols (Cm, C°7), which are notation.
 //
 // Language: ?lang=xx in the URL, then the saved choice, then the browser language, then English.
-// It is fixed when the page loads; switching saves the choice and reloads.
+// It is fixed when the page loads, and the URL always shows it (?lang=xx), so a link keeps the
+// language. Switching saves the choice and reloads with the new ?lang.
 (function (root) {
   'use strict';
   const isNode = typeof module !== 'undefined' && module.exports;
@@ -63,6 +64,19 @@
     try { wanted.push(root.localStorage.getItem(SAVE_KEY)); } catch (e) { /* storage blocked */ }
     if (root.navigator) wanted.push.apply(wanted, root.navigator.languages || [root.navigator.language]);
     setLocale(choose(wanted));
+    showInUrl();
+  }
+
+  // Keep ?lang= in the address bar equal to the language in use (tab #hash and other params kept).
+  function urlFor(lang) {
+    const u = new URL(root.location.href);
+    u.searchParams.set('lang', lang);
+    return u.toString();
+  }
+  function showInUrl() {
+    try {
+      if (new URL(root.location.href).searchParams.get('lang') !== locale) root.history.replaceState(root.history.state, '', urlFor(locale));
+    } catch (e) { /* no URL or history (tests) */ }
   }
 
   function setLocale(lang) {
@@ -83,10 +97,10 @@
     });
   }
 
-  // Save a new language and reload, so every string (including ones built at load) switches.
+  // Save a new language and reload with it in the URL, so every string (including ones built at load) switches.
   function switchTo(lang) {
     try { root.localStorage.setItem(SAVE_KEY, lang); } catch (e) { /* ignore */ }
-    root.location.reload();
+    root.location.assign(urlFor(lang));
   }
 
   const api = {
