@@ -44,16 +44,28 @@
 
   // Each interval: [letter steps above root, semitones above root].
   const QUALITIES = {
-    maj: { label: t('quality.maj'), suffix: '', intervals: [[0, 0], [2, 4], [4, 7]] },
-    min: { label: t('quality.min'), suffix: 'm', intervals: [[0, 0], [2, 3], [4, 7]] },
-    dim: { label: t('quality.dim'), suffix: '°', intervals: [[0, 0], [2, 3], [4, 6]] },
-    aug: { label: t('quality.aug'), suffix: '+', intervals: [[0, 0], [2, 4], [4, 8]] },
-    maj7: { label: t('quality.maj7'), suffix: 'maj7', intervals: [[0, 0], [2, 4], [4, 7], [6, 11]] },
-    dom7: { label: t('quality.dom7'), suffix: '7', intervals: [[0, 0], [2, 4], [4, 7], [6, 10]] },
-    min7: { label: t('quality.min7'), suffix: 'm7', intervals: [[0, 0], [2, 3], [4, 7], [6, 10]] },
-    hdim7: { label: t('quality.hdim7'), suffix: 'ø7', intervals: [[0, 0], [2, 3], [4, 6], [6, 10]] },
-    dim7: { label: t('quality.dim7'), suffix: '°7', intervals: [[0, 0], [2, 3], [4, 6], [6, 9]] },
+    maj: { label: t('quality.maj'), suffix: '', triad: 'maj', seventh: 'none', intervals: [[0, 0], [2, 4], [4, 7]] },
+    min: { label: t('quality.min'), suffix: 'm', triad: 'min', seventh: 'none', intervals: [[0, 0], [2, 3], [4, 7]] },
+    dim: { label: t('quality.dim'), suffix: '°', triad: 'dim', seventh: 'none', intervals: [[0, 0], [2, 3], [4, 6]] },
+    aug: { label: t('quality.aug'), suffix: '+', triad: 'aug', seventh: 'none', intervals: [[0, 0], [2, 4], [4, 8]] },
+    maj7: { label: t('quality.maj7'), suffix: 'maj7', triad: 'maj', seventh: 'maj', intervals: [[0, 0], [2, 4], [4, 7], [6, 11]] },
+    dom7: { label: t('quality.dom7'), suffix: '7', triad: 'maj', seventh: 'min', intervals: [[0, 0], [2, 4], [4, 7], [6, 10]] },
+    min7: { label: t('quality.min7'), suffix: 'm7', triad: 'min', seventh: 'min', intervals: [[0, 0], [2, 3], [4, 7], [6, 10]] },
+    hdim7: { label: t('quality.hdim7'), suffix: 'ø7', triad: 'dim', seventh: 'min', intervals: [[0, 0], [2, 3], [4, 6], [6, 10]] },
+    dim7: { label: t('quality.dim7'), suffix: '°7', triad: 'dim', seventh: 'dim', intervals: [[0, 0], [2, 3], [4, 6], [6, 9]] },
   };
+
+  // Every type is a triad plus an optional seventh (none / min = ♭7 / maj = 7 / dim = 𝄫7).
+  // The settings pick triads, and "Add 7ths" adds the 7th chords built on them.
+  const TRIADS = ['maj', 'min', 'dim', 'aug'];
+
+  // ['maj', 'min'], true → ['maj', 'min', 'maj7', 'dom7', 'min7'] (in QUALITIES order)
+  function chordTypes(triads, sevenths) {
+    return Object.keys(QUALITIES).filter(function (q) {
+      const d = QUALITIES[q];
+      return triads.indexOf(d.triad) >= 0 && (d.seventh === 'none' || sevenths);
+    });
+  }
 
   const INVERSION_LABELS = [0, 1, 2, 3].map(function (i) { return t('inversion.' + i); });
 
@@ -105,7 +117,7 @@
   }
 
   const api = {
-    LETTERS, NATURAL, QUALITIES, INVERSION_LABELS, ACC_SYMBOL,
+    LETTERS, NATURAL, QUALITIES, TRIADS, chordTypes, INVERSION_LABELS, ACC_SYMBOL,
     note, letterIndex, midi, step, fromStep, name, key, pitchClass,
     buildChord, chordName, chordKey, maxAbsAccidental, pitchClassSet, matchesChord, midiToFreq,
   };

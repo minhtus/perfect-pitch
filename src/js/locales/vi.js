@@ -47,6 +47,7 @@
     'opt.answerBy.exactChord': 'Tên hợp âm',
     'opt.accidentals': 'Thêm dấu ♯ ♭',
     'opt.chordTypes': 'Loại hợp âm',
+    'opt.sevenths': 'Thêm hợp âm 7',
     'opt.inversions': 'Thêm thể đảo',
     'opt.playback': 'Kiểu phát',
     'opt.playback.block': 'Đánh cùng lúc',

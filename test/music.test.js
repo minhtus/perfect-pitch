@@ -171,3 +171,16 @@ test('hearing chords: root lands in one of the chosen octaves', () => {
     }
   }
 });
+
+test('chord types: triads plus "Add 7ths"', () => {
+  assert.deepEqual(M.chordTypes(['maj', 'min'], false), ['maj', 'min']);
+  assert.deepEqual(M.chordTypes(['maj', 'min'], true), ['maj', 'min', 'maj7', 'dom7', 'min7']);
+  assert.deepEqual(M.chordTypes(['dim', 'aug'], true), ['dim', 'aug', 'hdim7', 'dim7']);
+  // each type's triad and seventh match its intervals
+  const SEMIS = { min: 10, maj: 11, dim: 9 };
+  for (const [q, d] of Object.entries(M.QUALITIES)) {
+    assert.ok(M.TRIADS.includes(d.triad), q);
+    assert.deepEqual(d.intervals.slice(0, 3), M.QUALITIES[d.triad].intervals, q + ' triad');
+    assert.equal(d.intervals[3] && d.intervals[3][1], d.seventh === 'none' ? undefined : SEMIS[d.seventh], q + ' seventh');
+  }
+});

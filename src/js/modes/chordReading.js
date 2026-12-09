@@ -15,6 +15,7 @@
     O.staffRange(),
     O.answerBy([['name', t('opt.answerBy.chordName')], ['key', t('opt.answerBy.exactKeys')]]),
     O.chordTypes(),
+    O.sevenths(),
     O.inversions(),
     O.accidentals(),
   ];
@@ -45,6 +46,7 @@
       });
       if (settings.answerBy !== 'key') settings.answerBy = 'name';      // old 'choices' / 'build'
       if (settings.range === 'normal') settings.range = 'ledger';      // old range name
+      O.withChordTypes(settings);
       stats = root.UI.statsPanel(ctx.store, 'chord');
       staffEl = h('div', { class: 'staff-wrap' });
       feedbackEl = h('div', { class: 'feedback', 'aria-live': 'polite' });

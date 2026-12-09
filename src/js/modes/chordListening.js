@@ -26,6 +26,7 @@
         O.octaveRange(),
         O.answerBy([['type', t('opt.answerBy.chordType')], ['exact', t('opt.answerBy.exactChord')]]),
         O.chordTypes(),
+        O.sevenths(),
         O.inversions(),
         O.playback(),
       ],
@@ -115,6 +116,7 @@
       container_ = container;
       settings = O.migrate(ctx.store.getSettings(MODE_ID, setup.defaults), setup.renames);
       settings.what = WHAT;
+      if (WHAT === 'chords') O.withChordTypes(settings);
       settings.range = { middle: '1', wide: '3' }[settings.range] || settings.range; // older names
       if (!C.HEAR_OCTAVES[settings.range]) settings.range = '1';
       stats = root.UI.statsPanel(ctx.store, MODE_ID);
