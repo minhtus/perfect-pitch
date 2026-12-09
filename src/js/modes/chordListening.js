@@ -194,9 +194,12 @@
       }
     }
 
+    // Before Start: a quiet "listen" picture where the staff will be (same box, no layout shift).
+    const IDLE_ART = '<svg class="idle-art" viewBox="0 0 120 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">' +
+      '<path d="M30 30h10l14-12v44L40 50H30z" stroke-linejoin="round"/><path d="M66 30a14 14 0 0 1 0 20"/><path d="M76 22a26 26 0 0 1 0 36"/><path d="M86 14a38 38 0 0 1 0 52"/></svg>';
     function showIdle() {
       locked = true;
-      staffEl.replaceChildren();
+      staffEl.innerHTML = IDLE_ART;
       hideCompare();
       feedbackEl.textContent = t('hear.idle');
       feedbackEl.className = 'feedback';
